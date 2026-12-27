@@ -51,6 +51,8 @@ interface Props {
   onMessage?: (message: PreviewMessage) => void
   /** Starts with nothing stored and keeps nothing, as one picture among others. */
   isolated?: boolean
+  /** The token of a shared address: the pages are read with it, by someone without an account. */
+  share?: string
 }
 
 /** What the pages of each project stored: theirs from one page, tab and reload to the next. */
@@ -58,6 +60,10 @@ const stored = new Map<string, string>()
 
 /** Starts the previews over with nothing stored, as a person asks for with reload. */
 export const forgetStored = () => stored.clear()
+
+/** Goes into the addresses of the pages: a sandboxed frame sends no cookie. */
+let key = ''
+export const setPreviewKey = (next: string) => (key = next)
 
 const encode = (path: string) => path.split('/').map(encodeURIComponent).join('/')
 
@@ -85,6 +91,7 @@ export function Preview({
   config,
   onMessage,
   isolated,
+  share,
 }: Props) {
   const frame = useRef<HTMLIFrameElement>(null)
   const ready = useRef(false)
@@ -110,9 +117,9 @@ export function Preview({
     setAsked((n) => n + 1)
   }, [path])
 
-  const project = viewed()
+  const project = share ? null : viewed()
   const own = project ? `~p/${encodeURIComponent(project)}/` : ''
-  const prefix = version ? `~${version}/` : own
+  const prefix = share ? `~s/${share}/` : `~k/${key}/${version ? `~${version}/` : own}`
   const owner = useRef(prefix)
   owner.current = prefix
   const apply = () => frame.current?.contentWindow?.postMessage({ map: true, ...latest.current.config }, '*')

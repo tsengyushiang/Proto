@@ -56,6 +56,11 @@ flowchart TD
 
 ## Rules
 
+Every request of an agent carries its account's token (`Authorization: Bearer <token>`, set once
+with `claude mcp add … --header`); without it the answer is 401. A call sees that account's projects
+only. A turn is good for its account alone. Writing the shared design system is refused unless the
+account may, and its waiting comments are given only to agents of accounts that may.
+
 ### 1. What a call carries
 
 | Field | When | Content |
@@ -134,8 +139,11 @@ was started in**, in `proto-backups/`:
 
 ```sh
 curl -sf --create-dirs -o "proto-backups/threads-20261226-2230.protoproj" \
-  "http://localhost/api/export?project=threads"
+  "http://localhost/api/export?project=threads&ticket=…"
 ```
+
+The ticket stands for the token for half an hour, for that project alone; a new token or password
+ends it.
 
 - Only when the piece changed the project, and only an agent that can run commands.
 - The platform writes nothing on the user's computer.

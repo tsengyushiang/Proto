@@ -69,6 +69,10 @@ spec:
               value: /data
             - name: ALLOWED_HOSTS
               value: localhost
+            # Behind a domain: its address with https, such as https://proto.example.com. It goes into
+            # what agents are told and makes the login cookie HTTPS only. Set the ingress host to match.
+            - name: PUBLIC_URL
+              value: http://localhost
           ports:
             - containerPort: 4310
           readinessProbe:

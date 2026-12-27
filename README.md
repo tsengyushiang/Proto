@@ -39,15 +39,28 @@ export a project to keep a copy. See [design.md](design.md#design-system).
 On Docker Desktop Kubernetes with the [ingress-nginx](https://kubernetes.github.io/ingress-nginx/deploy/)
 controller installed: `sh deploy.sh`, then open http://localhost.
 Nothing is installed on the host. Projects and the design system are kept in a volume of the
-cluster. There is no login, so use it only on a trusted network.
+cluster.
+
+The first visit makes the administrator account, which gets the projects made before. The
+administrator makes all other accounts. Do that first: until then whoever opens the page can.
+
+Passwords cannot be looked up, only set anew, which also replaces the account's agent token. The administrator does that for others; the
+administrator's own, when lost, is set on the server:
+
+```
+kubectl -n proto exec deploy/proto -- node server/reset-password.ts <name> <new password>
+```
+
+Behind a domain, set `PUBLIC_URL` (with `https`) and the ingress host in `k8s.yaml`, and give the
+ingress a certificate: passwords and tokens must not travel unencrypted.
 
 Connect an agent (Claude Code):
 
 ```
-claude mcp add --transport http proto http://localhost/mcp
+claude mcp add --transport http proto http://localhost/mcp --header "Authorization: Bearer <token>"
 ```
 
-A new project's start page shows the same command and a first request to copy, in three steps.
+The token is each account's own. A new project's start page shows the command with it and a first request to copy, in three steps.
 
 ## Develop
 

@@ -1,17 +1,16 @@
 import { useTranslation } from 'react-i18next'
 import { CopyField } from '../../components/CopyField.tsx'
-
-/** Where an agent reaches this server: the address the app is open at. */
-const connect = () => `claude mcp add --transport http proto ${location.origin}/mcp`
+import { connectCommand, useSession } from '../account/session.ts'
 
 /** How work flows between the user and an agent. */
 export function Steps() {
   const { t } = useTranslation()
+  const { token } = useSession()
   return (
     <ol className="steps">
       <li>
         <b>{t('start.connect')}</b>
-        <CopyField text={connect()} />
+        <CopyField text={connectCommand(token)} />
       </li>
       <li>
         <b>{t('start.build')}</b>

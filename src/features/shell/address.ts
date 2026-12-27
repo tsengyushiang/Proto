@@ -46,13 +46,14 @@ export function nameScreen(screen: string, visit = false) {
 
 export const projectHref = (name: string, rest = 'overview') => `#p/${encodeURIComponent(name)}/${rest}`
 
-/** The address that is handed to others. */
-export const shareHref = (name: string) => `#share/${encodeURIComponent(name)}`
+/** The address that is handed to others, and the token an address of that kind holds. */
+export const shareHref = (token: string) => `#share/${token}`
+export const sharedIn = (hash: string) => /^#share\/([A-Za-z0-9_-]+)$/.exec(hash)?.[1] ?? null
 
 /** Puts the project into an address that lacks it. The design system and a new project have none. */
 export function fillAddress(name: string) {
   const rest = location.hash.slice(1)
-  if (PREFIX.test(location.hash) || /^(system|new|share)\b/.test(rest)) return
+  if (PREFIX.test(location.hash) || /^(system|new)\b/.test(rest)) return
   viewing = name
   history.replaceState(null, '', projectHref(name, rest || 'overview'))
 }

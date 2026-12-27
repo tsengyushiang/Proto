@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { State } from '../../shared/types.ts'
+import { setPreviewKey } from '../components/Preview.tsx'
 import { readAddress, viewed } from '../features/shell/address.ts'
 import type { Act, ApiError } from './types.ts'
 
@@ -16,7 +17,11 @@ const APART = 2000
 const APART_HIDDEN = 15_000
 
 export function useProject() {
-  const [state, setState] = useState<State | null>(null)
+  const [state, keepState] = useState<State | null>(null)
+  const setState = useCallback((next: State) => {
+    setPreviewKey(next.previewKey ?? '')
+    keepState(next)
+  }, [])
   const [revision, setRevision] = useState(0)
   const [error, setError] = useState<ApiError | null>(null)
   const clearError = useCallback(() => setError(null), [])
@@ -27,9 +32,11 @@ export function useProject() {
     const res = await fetch('/api/state', { headers: about() })
     // Another project may have been chosen while this one was read.
     if (asked !== viewed()) return
-    if (res.ok) setState(await res.json())
+    // Logged out meanwhile, as by a new password elsewhere: back to logging in.
+    if (res.status === 401) location.reload()
+    else if (res.ok) setState(await res.json())
     else setError({ code: 'loadFailed' })
-  }, [])
+  }, [setState])
 
   // One read at a time, and at most one waiting: each change of many in a row asks.
   const reading = useRef(false)
@@ -64,21 +71,24 @@ export function useProject() {
     )
   }, [load])
 
-  const act = useCallback<Act>(async (action, args = {}) => {
-    // A file goes as it is; anything else as JSON.
-    const file = args instanceof Blob
-    const res = await fetch(`/api/${action}`, {
-      method: 'POST',
-      headers: { 'content-type': file ? 'application/octet-stream' : 'application/json', ...about() },
-      body: file ? args : JSON.stringify(args),
-    })
-    const data = await res.json()
-    setError(res.ok ? null : { code: data.code, params: data.params, message: data.error })
-    if (!res.ok) return undefined
-    // A lookup changes nothing and brings no state.
-    if (data.state) setState(data.state)
-    return data.result
-  }, [])
+  const act = useCallback<Act>(
+    async (action, args = {}) => {
+      // A file goes as it is; anything else as JSON.
+      const file = args instanceof Blob
+      const res = await fetch(`/api/${action}`, {
+        method: 'POST',
+        headers: { 'content-type': file ? 'application/octet-stream' : 'application/json', ...about() },
+        body: file ? args : JSON.stringify(args),
+      })
+      const data = await res.json()
+      setError(res.ok ? null : { code: data.code, params: data.params, message: data.error })
+      if (!res.ok) return undefined
+      // A lookup changes nothing and brings no state.
+      if (data.state) setState(data.state)
+      return data.result
+    },
+    [setState],
+  )
 
   useEffect(() => {
     let events: EventSource

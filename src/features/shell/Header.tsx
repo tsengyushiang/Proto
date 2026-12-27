@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { State } from '../../../shared/types.ts'
+import { AccountMenu } from '../account/AccountMenu.tsx'
 import { LANGUAGES } from '../../i18n/index.ts'
 import { Logo } from './Logo.tsx'
 import { AREA_HOME, type Area } from './pages.ts'
@@ -38,6 +39,7 @@ export function Header({ state, area, creating }: Props) {
           </option>
         ))}
       </select>
+      <AccountMenu />
     </header>
   )
 }

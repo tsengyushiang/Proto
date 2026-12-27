@@ -36,6 +36,37 @@ The app is for looking and commenting: only agents change what a project or the 
 People review and ask; agents make the changes to screens. There are no buttons to add screens, to set
 what a click does, to place components or to edit an element: those are asked for in a comment.
 
+## Accounts
+
+- The first visit of a server without accounts makes the **administrator**, who gets the projects
+  made before. The administrator makes all other accounts (header menu, 使用者管理), resets their
+  passwords, closes them (nothing of theirs is deleted) and says who may change the design system.
+  Nobody registers by themselves. Accounts, passwords and tokens are managed in the app only, not
+  with an agent's token. A password has at least 8 characters; after 5 wrong ones a name
+  waits a minute. A login lasts 30 days; a new password ends the others, and replaces the agent token.
+- **Projects belong to one account** and nobody else sees them, the administrator included, in the
+  app and through agents. Two accounts may use the same project name.
+- **The design system is shared** by everybody: all see it, comment on it and sync it to their own
+  projects. Only the administrator, and those allowed, change it, also through their agents.
+  Comments on it that wait are given only to their agents. A comment there is removed or changed by
+  who wrote it or by one of them. What was typed to agents about it is shown to who typed it alone.
+- Each account has one token for its agents, shown with the command that connects them; a new one
+  stops the old, and with it the preview addresses and export addresses made before. A new password,
+  set by anyone, makes a new one too.
+- An open app is told to read again when its own account's projects change, or the shared design
+  system does, never for what others do in theirs. The interface language is per browser.
+
+## Sharing
+
+Only the owner logged in to the app opens or closes a link; an agent's token cannot.
+
+The share window of a project opens a link (`#share/<token>`, a random token) that **anyone who has
+it can open without an account**. It shows the screens as they are now, to be used, from the start
+screen, and nothing else: no specification, usage guide, comments, messages or statistics, and the
+server serves no such file under it. What is typed or stored there stays in that browser tab. The
+owner turns it off or replaces it with a new one at any time; deleting the project or closing the
+account ends it. Where the link can be opened from is where the server can be reached from.
+
 ## Screens page
 
 Three columns: where to look, the screen, and the side panel of what happened, which starts closed (see
@@ -123,7 +154,7 @@ So that a project can be picked up again, by the same person or someone else.
   changed and how many more each folder has), the last three messages (long ones cut
   short), the five before them in a line each, and the files of the latest one that changed any.
 - Kept in `.map/` (`prompts.json`), so it is not part of downloads. There is no
-  login: anyone who can open the app can read what was typed.
+  login needed to reach it: only the project's owner can read what was typed.
 - Every tool call names its project (`project`), so what the app shows never decides what an agent
   changes; an agent that was not told which one asks. The prompt made from comments starts with
   the project's name; otherwise the user says it.
@@ -225,7 +256,7 @@ checked and downloaded with that copy, so a change to the system touches no proj
   does not count.
 - Links take `--color-primary` in the base styles. A system whose base styles do not style links is
   given that rule when the server starts; projects get it with their next sync.
-- There is no login, so anyone who can open the app can change the system.
+- Changing it needs the permission of [Accounts](#accounts).
 - When it is first created, the system takes the design of the existing projects; the optional
   setting `SEED_PROJECT` names the one that wins when they differ. Projects of earlier releases,
   which followed the system, are given their copy when the server starts.
@@ -308,8 +339,8 @@ and writes, on the cards the picked screen leads to, the letters of its steps. A
   screens: no earlier version is kept, and its record lists the files and pages.
 - Mobile, tablet and desktop are three icon buttons at the top left of the preview, in the row of the
   switches; their tooltips name the device and its width (390, 768, 1440).
-- Share (an icon at the right of the project tabs) opens a window with the download and a link
-  (`#share/<project>`, whose page is still to be made). The download saves the project as a zip for
+- Share (an icon at the right of the project tabs) opens a window with the download and the link
+  of [Sharing](#sharing). The download saves the project as a zip for
   developers: its files and `map.json`, `steps.html` (each screen's steps with the app's letters,
   what is done (icons by their label), the window a step is in, the element's `data-map-key`, what
   happens and notes, linked from `index.html`; `map.json` gets the same letters and keys) and,

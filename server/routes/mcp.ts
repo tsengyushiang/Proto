@@ -2,10 +2,12 @@ import { createHash, randomBytes } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
 import { actions, projectArgument, runAction, PROJECT_OPTIONAL, type Amend } from '../actions/index.ts'
+import { bearer, refuse } from '../middleware/auth.ts'
 import { requireTrusted } from '../middleware/security.ts'
 import { AppError } from '../lib/errors.ts'
 import { isProject, projectRoot } from '../services/project.ts'
 import { config } from '../config.ts'
+import { asUser, canEditSystem, userDir } from '../services/user.ts'
 import { announce } from '../services/comments.ts'
 import { turnOf } from '../services/turns.ts'
 import { RULES } from '../services/templates.ts'
@@ -75,8 +77,9 @@ const tools = () =>
 function notices(name: string, args: unknown) {
   const project = (args as { project?: unknown } | undefined)?.project
   if (typeof project !== 'string' || /^(get_prompt|list_comments|delete_project)$/.test(name)) return []
-  const dir = projectRoot(config.dataDir, project)
-  const count = isProject(dir) ? announce(dir, config.systemDir) : 0
+  const dir = projectRoot(userDir(), project)
+  // Comments on the design system are for those who may change it.
+  const count = isProject(dir) ? announce(dir, canEditSystem() ? config.systemDir : null) : 0
   if (!count) return []
   const text = `Notice: the user added ${count} comment(s). If you are checking for comments, take them with get_prompt and do them all. If you are in the middle of another request, do not take your next step yet: ask the user whether to do the comments first.`
   return [{ type: 'text', text }]
@@ -173,8 +176,10 @@ export function outdated(session: string | undefined, method: string | undefined
 export const mcpRouter = Router()
 
 mcpRouter.post('/', requireTrusted, (req, res) => {
+  const user = bearer(req)
+  if (!user) return refuse(res)
   const message = req.body as Message
-  const reply = handleMcp(message)
+  const reply = asUser(user, () => handleMcp(message))
   if (!reply) return void res.status(202).end()
   if (message.method === 'initialize') res.set('mcp-session-id', newSession())
   // There is no stream to push on: the news goes ahead of the answer, in a stream of this request.

@@ -3,7 +3,9 @@ import { z } from 'zod'
 import { config } from '../config.ts'
 import { finished } from '../../shared/parts.ts'
 import type { PromptRecord } from '../../shared/types.ts'
+import { exportTicket } from '../services/accounts.ts'
 import { startingKit } from '../services/kit.ts'
+import { me } from '../services/user.ts'
 import { readMap } from '../services/map.ts'
 import * as prompts from '../services/prompts.ts'
 import { specFiles } from '../services/spec.ts'
@@ -23,7 +25,10 @@ const FILES = 20
 function saveCopy() {
   if (!isOpen()) return null
   const name = path.basename(current())
-  const url = `http://${config.allowedHosts[0]}/api/export?project=${encodeURIComponent(name)}`
+  // The ticket stands for the token, which the agent's commands do not have.
+  const user = me()
+  const ticket = user ? `&ticket=${exportTicket(user.name, name)}` : ''
+  const url = `${config.publicUrl}/api/export?project=${encodeURIComponent(name)}${ticket}`
   return `If this piece of work changed the project and you can run commands, save a copy of it on the user's computer now, under the directory you were started in (not one you changed to since): curl -sf --create-dirs -o "proto-backups/${name}-<date and time>.protoproj" "${url}". Keep the earlier copies. If it fails, say so to the user.`
 }
 

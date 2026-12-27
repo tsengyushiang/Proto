@@ -107,7 +107,8 @@ after an edit written so.
 ## Deployment
 
 `k8s.yaml`: one pod on Docker Desktop Kubernetes, a volume for `DATA_DIR` and an ingress for
-`localhost` (the app, and `/mcp` for agents). The source is handed over as a ConfigMap
+`localhost` (the app, and `/mcp` for agents). For a domain, change the ingress host and `PUBLIC_URL`
+and add TLS. The source is handed over as a ConfigMap
 and built by an init container, so no image is built. That container also runs the type check and
 the tests: a failure fails the deployment. The volume is 1 Gi, there is one pod, and it is replaced
 rather than rolled, so an update interrupts for a moment. `kubectl delete -f k8s.yaml` removes
@@ -125,6 +126,25 @@ Read in `server/config.ts` from the environment:
 | `DATA_DIR` | Folder of projects and the design system | none: projects in `~/.proto/projects`, the system in `~/.proto/system` |
 | `ALLOWED_HOSTS` | Host names answered to, separated by commas | `127.0.0.1:<PORT>,localhost:<PORT>` |
 | `SEED_PROJECT` | The project whose design wins when the system is first made | none |
+| `PUBLIC_URL` | Where the server is reached: goes into what agents are told; `https` makes the cookie HTTPS only | `http://` and the first allowed host |
+
+## Accounts and access
+
+- In `DATA_DIR`: projects in `.users/<name>/<project>/`, the design system in `.system/`, and
+  `.accounts/` with the accounts (passwords as scrypt hashes, agent tokens as they are), hashed
+  sessions, shared links and the signing secret.
+- `services/user.ts` holds who a request or call is for, as `workspace.ts` holds its project: calls
+  run one at a time. `listProjects` and every project path go through it, and `changeSystem` checks
+  the permission. Each route sets it; without one the server is at work by itself.
+- `/api` takes the session cookie or an agent's token, `/mcp` the token, `/api/export` also a
+  signed ticket of half an hour, which the answer to `report_done` holds. A new password or token
+  ends the ticket.
+- `/api/events` sends `change` for the account's own calls, and to everybody when the design system
+  or a comment on it changed. The stream of a login that ended is closed.
+- `/preview/~k/<key>/…` reads as an account; `/preview/~s/<token>/…` reads the screens and their
+  assets of one shared project. `/api/auth` and `/api/shares/<token>` are open;
+  what `/api/auth` changes for a logged-in person refuses a token. The app may not be framed. The account's key
+  is signed over its password and token. `create_share` and `remove_share` refuse a token.
 
 ## Adding an operation
 

@@ -140,6 +140,8 @@ export interface Comment {
   /** The declared state the screen was shown in. */
   view?: string
   component?: string
+  /** Who wrote a comment on the design system. */
+  by?: string
   /** `default`, or the held states, separated by spaces. */
   state: string
   frozen?: Frozen
@@ -230,6 +232,9 @@ export interface State {
   failure: Failure | null
   projects: string[]
   path: string | null
+  /** Goes into the address of previews, and the token of the shared address, if it is open. */
+  previewKey?: string
+  share?: string | null
   name: string
   map: SiteMap
   tokens: Token[]
@@ -270,6 +275,8 @@ export interface PromptRecord {
   replyingTo?: string
   /** The turn it was sent under, which its later calls pass. */
   turn?: string
+  /** Who sent it, kept with what was done to the design system. */
+  by?: string
   /** Every tool call made for it. */
   calls: ToolCall[]
   /** The files that changed. */
@@ -338,6 +345,7 @@ export interface Failure {
   /** The message it was made for, as far as the call said. */
   prompt: string
   replyingTo?: string
+  by?: string
 }
 
 /** A failure with the record of the message it belongs to. */

@@ -8,6 +8,7 @@ import { listFiles, resolveInside, writeAtomic } from '../lib/files.ts'
 import { componentComments, restoreComponentComments } from './comments.ts'
 import { componentDir, componentNames } from './components.ts'
 import { createProject } from './project.ts'
+import { canEditSystem } from './user.ts'
 import { normalizeSystem } from './system.ts'
 
 /**
@@ -116,5 +117,6 @@ export function restoreProject(root: string, data: Uint8Array, system = config.s
   for (const { target, content, name } of placed) {
     if (name !== MARKER && name !== SHARED) writeAtomic(target, Buffer.from(content))
   }
-  if (kept) restoreShared(system, kept)
+  // The design system is only added to by who may change it.
+  if (kept && canEditSystem()) restoreShared(system, kept)
 }

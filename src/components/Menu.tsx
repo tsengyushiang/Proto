@@ -4,10 +4,12 @@ interface Props {
   label: ReactNode
   title?: string
   children: ReactNode
+  /** Opens toward the left, for a button at the right edge. */
+  end?: boolean
 }
 
 /** A button that opens a small panel. It closes after a choice or a click elsewhere. */
-export function Menu({ label, title, children }: Props) {
+export function Menu({ label, title, children, end }: Props) {
   const root = useRef<HTMLDetailsElement>(null)
   const close = () => root.current?.removeAttribute('open')
 
@@ -30,7 +32,7 @@ export function Menu({ label, title, children }: Props) {
   }, [])
 
   return (
-    <details ref={root} className="menu">
+    <details ref={root} className={end ? 'menu menu-end' : 'menu'}>
       <summary aria-label={title} title={title}>
         {label}
       </summary>

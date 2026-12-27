@@ -29,6 +29,7 @@ import {
 import { readScreen, screenFile, screenNames, screenPath, syncScreens } from './screens.ts'
 import { allElements, attr } from '../lib/html.ts'
 import { normalizeSystem, ownComponents, used } from './system.ts'
+import { assertSystemEditor } from './user.ts'
 import { changeSystem, current, isOpen } from './workspace.ts'
 
 /**
@@ -60,6 +61,8 @@ export function getComponent(name: string, scope?: string, parts?: Part[]) {
 }
 
 export function createComponent(input: Parts & { name: string; screen?: string; elementId?: string; scope?: string }) {
+  // Refused before anything is written, the screen it is taken from included.
+  if (input.scope === 'system') assertSystemEditor()
   const { name, screen, elementId } = input
   const shared = input.scope === 'system'
   checkName(name)

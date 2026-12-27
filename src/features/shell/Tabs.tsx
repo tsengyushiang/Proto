@@ -61,7 +61,7 @@ export function Tabs({ area, name, state, act }: Route & { state: State; act: Ac
           <Icon name="remove" />
         </button>
       </div>
-      {open === 'share' && <ShareDialog {...project} />}
+      {open === 'share' && <ShareDialog state={state} act={act} onClose={close} />}
       {open === 'export' && <ExportDialog {...project} />}
     </>
   )

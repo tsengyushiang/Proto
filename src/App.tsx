@@ -6,7 +6,7 @@ import { ConfirmDialog, type Question } from './components/ConfirmDialog.tsx'
 import { ErrorBanner } from './components/ErrorBanner.tsx'
 import { FeedbackContext } from './components/feedback.ts'
 import { useNotice } from './components/useNotice.ts'
-import { fillAddress, projectHref, shareHref } from './features/shell/address.ts'
+import { fillAddress } from './features/shell/address.ts'
 import { Header } from './features/shell/Header.tsx'
 import { Tabs } from './features/shell/Tabs.tsx'
 import { usePage } from './features/shell/usePage.ts'
@@ -18,7 +18,7 @@ export function App() {
   const { state, revision, error, clearError, act } = useProject()
   const { notice, notify } = useNotice()
   const route = usePage(clearError)
-  const { area, page, creating, shared } = route
+  const { area, page, creating } = route
   const [question, setQuestion] = useState<Question | null>(null)
   const confirm = useCallback(
     (message: string, action: string) =>
@@ -46,13 +46,11 @@ export function App() {
   if (!state) return error ? <ErrorBanner error={error} onClose={clearError} /> : <p>{t('app.loading')}</p>
   const Current = page.Component
   // The design system needs no project.
-  // The project the shared address names, if it is one there is.
-  const linked = shared ? state.projects.find((name) => shareHref(name) === location.hash) : undefined
-  const ready = !shared && (area === 'system' || (state.path && !creating))
+  const ready = area === 'system' || (state.path && !creating)
 
   return (
     <FeedbackContext value={feedback}>
-      <Header state={linked ? { ...state, name: linked } : state} area={area} creating={creating} />
+      <Header state={state} area={area} creating={creating} />
       {/* The design system is one page: there is nothing to move between. */}
       {ready && area === 'project' && <Tabs {...route} state={state} act={act} />}
       {error && <ErrorBanner error={error} onClose={clearError} />}
@@ -60,15 +58,6 @@ export function App() {
         <>
           <Current key={area === 'system' ? page.title : state.path} state={state} act={act} revision={revision} />
         </>
-      ) : shared ? (
-        <main className="page">
-          {linked && (
-            <p>
-              <a href={projectHref(linked)}>{linked}</a>
-            </p>
-          )}
-          <p className="muted">{t('app.shareSoon')}</p>
-        </main>
       ) : (
         <StartPage act={act} />
       )}

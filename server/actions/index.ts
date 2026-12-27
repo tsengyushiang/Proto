@@ -10,6 +10,7 @@ import { guarded } from '../services/seen.ts'
 import { isSystemFile } from '../services/system.ts'
 import { changedSince, snapshot } from '../services/snapshot.ts'
 import { closeTurns, withMessage } from '../services/turns.ts'
+import { me, ownRecord, userDir } from '../services/user.ts'
 import { current, inProject, isOpen, notify, sync } from '../services/workspace.ts'
 import { contextActions } from './context.ts'
 import { define, type Action } from './define.ts'
@@ -115,10 +116,10 @@ function runForAgent(
       writesSystem(name, parsed) ||
       (name === 'report_done' &&
         listPrompts(config.systemDir).some(
-          (r) => r.prompt === prompt && (r.replyingTo ?? '') === replyingTo.trim().slice(0, 4000),
+          (r) => ownRecord(r.by) && r.prompt === prompt && (r.replyingTo ?? '') === replyingTo.trim().slice(0, 4000),
         )))
   if (!ofSystem && argument && (typeof value !== 'string' || !value)) throw new AppError('projectNeeded', { argument })
-  const dir = argument && !ofSystem ? projectRoot(config.dataDir, value as string) : null
+  const dir = argument && !ofSystem ? projectRoot(userDir(), value as string) : null
   const exists = !!dir && isProject(dir)
   if (dir && !exists && !BEFORE_IT_EXISTS.test(name)) throw new AppError('noProject', { name: value as string }, 404)
 
@@ -144,7 +145,7 @@ function runForAgent(
     const takeIn = () => void (isOpen() && !READS.test(name) && sync())
     let result: unknown
     if (home) {
-      const message = JSON.stringify([prompt, replyingTo.trim()])
+      const message = JSON.stringify([me()?.name, prompt, replyingTo.trim()])
       result = guarded(message, home, name, said, run, takeIn)
     } else {
       result = run()
@@ -220,7 +221,7 @@ function keepFailure(name: string, args: unknown, error: unknown) {
     const value = argument ? (args as Record<string, unknown> | undefined)?.[argument] : undefined
     let root: string | null = null
     try {
-      if (typeof value === 'string' && value) root = projectRoot(config.dataDir, value)
+      if (typeof value === 'string' && value) root = projectRoot(userDir(), value)
     } catch {
       // A name that cannot be a project.
     }

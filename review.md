@@ -139,7 +139,7 @@ is a folder of its own, `.system`; each project holds a copy. No earlier states 
 
 Review: `list_comments`, `get_prompt`. People
 write comments in the app; agents only take them. The rest are listed in [design.md](design.md#agents-mcp). All are
-served at `http://localhost/mcp`.
+served at `http://localhost/mcp`, to an account's token (`Authorization: Bearer <token>`).
 
 ### Safety
 - The project's JavaScript runs in a sandboxed frame without an origin, with no network
@@ -151,7 +151,10 @@ served at `http://localhost/mcp`.
 - MCP can read and write only inside the folder of the project a call names. The design system is changed only
   through its own operations.
 - Run locally, the server accepts connections from this computer only. In Kubernetes it answers to
-  its configured host names through the cluster ingress. There is no login.
+  its configured host names through the cluster ingress.
+- Everything needs an account, except a shared link (see [design.md](design.md#sharing)). Each
+  account reads and writes its own projects. The preview sends no cookie, so its address carries a
+  signed key of the account, or the token of the shared link.
 
 ## V2
 

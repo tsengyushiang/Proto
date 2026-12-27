@@ -3,6 +3,7 @@ import { config } from '../config.ts'
 import * as comments from '../services/comments.ts'
 import type { NewComponentComment } from '../services/comments.ts'
 import { isOwn } from '../services/library.ts'
+import { assertSystemEditor, me } from '../services/user.ts'
 import { current, isOpen } from '../services/workspace.ts'
 import { define, optional, text } from './define.ts'
 
@@ -17,6 +18,12 @@ const frozen = z.object({ trail: z.array(locator), hover: locator.optional(), fo
 
 /** Where a request is kept: with the design system when it is about a component. */
 const store = (id: string) => (comments.isComponentComment(id) ? config.systemDir : current())
+/** A comment on the design system is changed by who wrote it, or who may change the system. */
+function assertMayChange(id: string) {
+  if (!comments.isComponentComment(id)) return
+  const by = comments.listComments(config.systemDir).find((c) => c.id === id)?.by
+  if (!by || by !== me()?.name) assertSystemEditor()
+}
 /** A comment on a component goes where the component is from. */
 const onComponent = <T extends NewComponentComment & { scope?: string }>(input: T) =>
   input.scope !== 'system' && (input.component === '~own' || isOwn(input.component))
@@ -57,10 +64,14 @@ export const reviewActions = {
     (a) => (a.component ? onComponent({ ...a, component: a.component }) : comments.addComment(current(), a)),
   ),
   // Not for agents: what was taken and what was carried out is seen, not claimed.
-  update_comment_status: define('Set a request to open or resolved', { id: text, status: text }, (a) =>
-    comments.updateComment(store(a.id), a.id, { status: a.status }),
-  ),
-  delete_comment: define('Delete a request', { id: text }, (a) => comments.deleteComment(store(a.id), a.id)),
+  update_comment_status: define('Set a request to open or resolved', { id: text, status: text }, (a) => {
+    assertMayChange(a.id)
+    return comments.updateComment(store(a.id), a.id, { status: a.status })
+  }),
+  delete_comment: define('Delete a request', { id: text }, (a) => {
+    assertMayChange(a.id)
+    return comments.deleteComment(store(a.id), a.id)
+  }),
   get_prompt: define(
     'Take the waiting comments of the user: the text of all of them, which then show as taken. Do every one; a comment shows as implemented once a changed element carries its id in data-map-rev',
     { ids },

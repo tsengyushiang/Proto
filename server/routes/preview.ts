@@ -3,6 +3,9 @@ import { tryOut } from '../services/components.ts'
 import path from 'node:path'
 import { Router } from 'express'
 import { config } from '../config.ts'
+import { AppError } from '../lib/errors.ts'
+import { shareAt, userOfPreviewKey } from '../services/accounts.ts'
+import { asUser, type User } from '../services/user.ts'
 import { resolveInside } from '../lib/files.ts'
 import { demoAsOnScreens } from '../preview/demo.ts'
 import { holdStates, previewHtml } from '../preview/render.ts'
@@ -10,7 +13,7 @@ import { terminologyPage, tokensPage } from '../preview/systemPages.ts'
 import { isScreenPath } from '../services/spec.ts'
 import { parseTerms, readTerminology } from '../services/terminology.ts'
 import { readTokens } from '../services/tokens.ts'
-import { firstProject, folderOf } from '../services/workspace.ts'
+import { firstProject, folderOf, listProjects } from '../services/workspace.ts'
 
 const NOT_MADE =
   '<!doctype html><html><head><meta charset="utf-8"></head><body><p>尚未製作 · Not made yet</p></body></html>'
@@ -33,9 +36,35 @@ const POLICY = [
 export const previewRouter = Router()
 
 previewRouter.get('/{*file}', (req, res) => {
-  const { headers, type, body } = servePreview(decodeURIComponent(req.path.slice(1)), req.query.lang, req.query.props)
+  const { user, asked } = allowed(decodeURIComponent(req.path.slice(1)))
+  const { headers, type, body } = asUser(user, () => servePreview(asked, req.query.lang, req.query.props))
   res.set(headers).type(type).send(body)
 })
+
+/** What a shared address gives: the screens and what they load. No specification, map or records. */
+const DEMO =
+  /^(?:features\/([^/]+)\/\1\.html|(?:features|components|project-components|styles|assets)\/.+\.(?:css|js|json|png|jpe?g|gif|webp|svg|ico|avif|woff2?|ttf|otf))$/i
+
+/**
+ * Who a preview address is read for. A sandboxed page sends no cookie, so the address says it:
+ * ~k/<key>/... is an account's own, ~s/<token>/... one shared project.
+ */
+function allowed(path: string): { user: User; asked: string } {
+  const [, kind, key, rest] = /^~([ks])\/([^/]+)\/(.*)$/.exec(path) ?? []
+  const parts = rest?.split(/[/\\]/) ?? []
+  if (kind === 'k') {
+    const user = userOfPreviewKey(key)
+    if (user) return { user, asked: rest }
+  }
+  if (kind === 's' && DEMO.test(rest) && !parts.some((p) => p.startsWith('.'))) {
+    const share = shareAt(key)
+    // Not left to fall back to another project of the owner.
+    if (share && asUser(share.owner, listProjects).includes(share.project)) {
+      return { user: share.owner, asked: `~p/${share.project}/${rest}` }
+    }
+  }
+  throw new AppError('notFound', {}, 404)
+}
 
 /** One file of the preview, by what follows /preview/ in its address. */
 export function servePreview(asked: string, lang?: unknown, props?: unknown) {

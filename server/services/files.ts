@@ -19,6 +19,7 @@ import { page } from './templates.ts'
 import { isSpecFile, undescribed } from './spec.ts'
 import { applySystem, BASE_FILE, isSystemFile, normalizeSystem } from './system.ts'
 import { addFont, assertNoNewRootTokens, PROJECT_FILE } from './tokens.ts'
+import { userDir } from './user.ts'
 import { changeSystem, current, enterProject } from './workspace.ts'
 
 /** The files of a project as agents read and write them. */
@@ -185,7 +186,7 @@ export interface Import {
  * do not: they come back as warnings.
  */
 export function importProject({ project, files, map }: Import) {
-  const target = project ? projectRoot(config.dataDir, project) : current()
+  const target = project ? projectRoot(userDir(), project) : current()
   const existing = isProject(target)
   // A project that is not there yet will be given the design system as it is.
   const rules = existing ? target : config.systemDir

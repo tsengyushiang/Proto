@@ -5,6 +5,7 @@ import { readJson, writeJson } from '../lib/files.ts'
 import { config } from '../config.ts'
 import { isSystemFile } from './system.ts'
 import { RESENT } from './turns.ts'
+import { me, ownRecord } from './user.ts'
 
 /**
  * What people typed to their agents, and what came of each message. The server only sees tool
@@ -50,7 +51,9 @@ export function systemRecords(projects: string[]): PromptRecord[] {
   const messages = new Map<string, PromptRecord>()
   // What failed without a project is kept with the system.
   const records = projects.flatMap((root) =>
-    root === config.systemDir ? withFailures(root, listPrompts(root)) : listPrompts(root),
+    root === config.systemDir
+      ? withFailures(root, listPrompts(root)).filter((r) => ownRecord(r.by))
+      : listPrompts(root),
   )
   for (const record of records) {
     const key = record.turn ?? record.id
@@ -83,7 +86,9 @@ const SYSTEM_TOOLS = /^((add|update)_token|save_(tokens|terminology)|(create|upd
 
 export const lastSystemFailure = (projects: string[]) =>
   projects
-    .flatMap((root) => stored(root).filter((f) => SYSTEM_TOOLS.test(f.tool)))
+    .flatMap((root) =>
+      stored(root).filter((f) => SYSTEM_TOOLS.test(f.tool) && (root !== config.systemDir || ownRecord(f.by))),
+    )
     .toSorted((a, b) => a.time.localeCompare(b.time))
     .at(-1)
 
@@ -101,6 +106,7 @@ export function recordFailure(root: string, args: unknown, tool: string, error: 
     error: error.replace(/\s+/g, ' ').slice(0, 300),
     prompt: typeof said.prompt === 'string' ? said.prompt.slice(0, 4000) : '',
     ...(replyingTo && { replyingTo }),
+    ...(root === config.systemDir && me() && { by: me()!.name }),
   }
   writeJson(failureFile(root), [...stored(root), failure].slice(-FAILURES))
 }
@@ -111,12 +117,13 @@ export function recordFailure(root: string, args: unknown, tool: string, error: 
  */
 export function listFailures(root: string): ActivityFailure[] {
   const records = listPrompts(root)
-  return stored(root).map((failure) => {
+  const mine = root === config.systemDir ? stored(root).filter((f) => ownRecord(f.by)) : stored(root)
+  return mine.map((failure) => {
     const at = Date.parse(failure.time)
     const gap = (r: PromptRecord) =>
       Math.min(...[r.time, ...r.calls.map((c) => c.time)].map((time) => Math.abs(Date.parse(time) - at)))
     const record = records
-      .filter((r) => r.prompt === failure.prompt)
+      .filter((r) => r.prompt === failure.prompt && r.by === failure.by)
       .filter((r) => !failure.replyingTo || !r.replyingTo || r.replyingTo === failure.replyingTo)
       .filter((r) => gap(r) < IDLE)
       .toSorted((a, b) => gap(a) - gap(b))[0]
@@ -131,12 +138,12 @@ export function listFailures(root: string): ActivityFailure[] {
  */
 export function withFailures(root: string, records: PromptRecord[]): PromptRecord[] {
   const all = new Map(records.map((r) => [r.id, { ...r, calls: [...r.calls] }]))
-  for (const { message, prompt, replyingTo, time, tool, target, error } of listFailures(root)) {
+  for (const { message, prompt, replyingTo, time, tool, target, error, by } of listFailures(root)) {
     if (!prompt) continue
     let record = all.get(message)
     // A message none of whose calls succeeded is shown all the same.
     if (!record) {
-      record = { id: message, time, prompt, ...(replyingTo && { replyingTo }), calls: [], files: [] }
+      record = { id: message, time, prompt, ...(replyingTo && { replyingTo }), ...(by && { by }), calls: [], files: [] }
       all.set(message, record)
     }
     record.calls.push({ time, tool, ...(target && { target }), error })
@@ -169,7 +176,10 @@ export function recordCall(
   const latest = Math.max(0, ...records.map(last))
   // Wherever it is: several agents at work take turns. The same short answer to another question
   // is another message.
-  const same = (r: PromptRecord) => r.prompt === prompt && (r.replyingTo ?? '') === replyingTo.slice(0, 4000)
+  // The design system is everybody's: the same words of two people are two messages.
+  const by = root === config.systemDir ? me()?.name : undefined
+  const same = (r: PromptRecord) =>
+    r.by === by && r.prompt === prompt && (r.replyingTo ?? '') === replyingTo.slice(0, 4000)
   let found = turn ? records.findLastIndex((r) => r.turn === turn && same(r)) : -1
   // A turn not met before: the message sent again. It joins one still being worked on; after
   // other work only a short while later, or else the same words are a new message.
@@ -186,6 +196,7 @@ export function recordCall(
           id: `p${now.getTime().toString(36)}${records.length}`,
           time: now.toISOString(),
           prompt,
+          ...(by && { by }),
           calls: [],
           files: [] as string[],
         }

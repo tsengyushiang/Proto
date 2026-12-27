@@ -12,6 +12,7 @@ import { isSpecFile, pageOf, specFiles } from './spec.ts'
 import { ownComponents } from './system.ts'
 import { readTerminology } from './terminology.ts'
 import { readTokens, readYaml } from './tokens.ts'
+import { canEditSystem, me } from './user.ts'
 
 /**
  * Comments on screens and on the project's own components are kept by the project, those on the
@@ -166,6 +167,7 @@ export function addComponentComment(system: string, input: NewComponentComment, 
     screen: '',
     elementId: input.elementId ?? '',
     component: input.component,
+    ...(me() && { by: me()!.name }),
     ...(input.key && { key: input.key }),
     ...(input.selector && { selector: input.selector }),
     elementText: (input.text ?? '').slice(0, 60),
@@ -296,7 +298,8 @@ const placed = (r: CommentRef) =>
 /** `pasted`: a person will give the text to an agent, rather than the agent reading it itself. */
 export function getPrompt(root: string | null, system: string, ids?: string[], pasted = true): string {
   const project = root ? listComments(root) : []
-  const shared = listComments(system)
+  // What waits for the design system is for those who may change it.
+  const shared = canEditSystem() ? listComments(system) : []
   const all = [...project, ...shared]
   const chosen = ids?.length ? ids.map((id) => find(all, id)) : all.filter((c) => c.status === 'open')
   if (!chosen.length) throw new AppError('noOpenRequests')
@@ -355,12 +358,14 @@ export function deleteScreenComments(root: string, screen: string) {
 
 /** Comments no agent has taken yet. */
 export const waiting = (root: string | null, system: string) =>
-  [...(root ? listComments(root) : []), ...listComments(system)].filter((c) => c.status === 'open')
+  [...(root ? listComments(root) : []), ...(canEditSystem() ? listComments(system) : [])].filter(
+    (c) => c.status === 'open',
+  )
 
 /** How many of them an agent has not heard of. It hears of each once. */
-export function announce(root: string, system: string): number {
+export function announce(root: string, system: string | null): number {
   let count = 0
-  for (const dir of [root, system]) {
+  for (const dir of system ? [root, system] : [root]) {
     const list = listComments(dir)
     const fresh = list.filter((c) => c.status === 'open' && !c.told)
     fresh.forEach((c) => (c.told = true))

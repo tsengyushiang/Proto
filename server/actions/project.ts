@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { z } from 'zod'
+import path from 'node:path'
 import { config } from '../config.ts'
 import { AppError } from '../lib/errors.ts'
 import { listFiles, resolveInside } from '../lib/files.ts'
@@ -10,6 +11,8 @@ import { createProject, projectRoot } from '../services/project.ts'
 import { applySystem } from '../services/system.ts'
 import { current, deleteProject, enterProject, listProjects } from '../services/workspace.ts'
 import { startingKit } from '../services/kit.ts'
+import { createShare, removeShare } from '../services/accounts.ts'
+import { me, userDir } from '../services/user.ts'
 import { define, optional, text } from './define.ts'
 
 const agent = { mcp: true }
@@ -55,7 +58,7 @@ export const projectActions = {
     'Create a project. Returns what is needed to start writing: tokens, components, terminology and files',
     { path: text },
     ({ path }) => {
-      const root = projectRoot(config.dataDir, path)
+      const root = projectRoot(userDir(), path)
       createProject(root)
       applySystem(config.systemDir, root)
       enterProject(root)
@@ -63,7 +66,18 @@ export const projectActions = {
     },
     agent,
   ),
-  delete_project: define('Delete a project', { path: text }, ({ path }) => deleteProject(path)),
+  delete_project: define('Delete a project', { path: text }, ({ path }) => {
+    deleteProject(path)
+    const user = me()
+    if (user) removeShare({ user: user.name, project: path })
+  }),
+  // Not for agents: who else sees a project is for its owner to say.
+  create_share: define('Open the project to anyone with a new address', {}, () =>
+    createShare({ user: me()!.name, project: path.basename(current()) }),
+  ),
+  remove_share: define('Close the shared address of the project', {}, () =>
+    removeShare({ user: me()!.name, project: path.basename(current()) }),
+  ),
   import_project: define(
     "Upload a project in one call: split HTML, CSS and JS files and the map ({start, interactions}), whose elements may be named by data-map-key. project is created or opened. New components, under project-components/<name>/, become the project's own. Returns warnings: fix them",
     {
