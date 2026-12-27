@@ -244,3 +244,14 @@ test('has the words of every step in both languages', async () => {
     }
   }
 })
+
+test('shows a demo with the styles under assets that every screen loads', () => {
+  const root = newProject()
+  writeComponent(root, 'mark', { html: '<i class="mark"></i>', css: '.mark { margin: 0; }' }, true)
+  fs.mkdirSync(path.join(root, 'features/home'), { recursive: true })
+  const screen = '<link rel="stylesheet" href="../../assets/app.css">'
+  fs.writeFileSync(path.join(root, 'features/home/home.html'), screen)
+  const demo = fs.readFileSync(path.join(root, 'project-components/mark/mark.html'), 'utf8')
+  const shown = demoAsOnScreens(demo, root, 'project-components/mark', 'mark')
+  assert.match(shown, /href="\.\.\/\.\.\/assets\/app\.css"/)
+})

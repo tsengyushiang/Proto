@@ -243,6 +243,7 @@ export const zhHant: typeof en = {
     implemented: '已實作',
   },
   components: {
+    uses: '內含 {{names}}',
     slot: '插槽',
     forms: { src: '圖片路徑，例如 ../../assets/a.png', href: '連結網址', modal: '要開啟的彈窗 id' },
     reset: '重設',

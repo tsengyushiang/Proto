@@ -184,6 +184,8 @@ export interface ComponentInfo {
   classes: string[]
   /** What may differ between its copies; empty for one that declares nothing. */
   params: Record<string, ListedParam>
+  /** The components it is made with. */
+  uses: string[]
   /** What it tells of, by name. */
   events: Record<string, string>
   /** The states that change how it looks. */

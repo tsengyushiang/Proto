@@ -476,6 +476,11 @@ comment in the same way. The overview takes none.
   component's element says what each changes: its text, slot, attributes, classes
   or whether a part shows; one declared and not bound, or bound and not declared, is refused. Events
   are only named and described, for the people who build the component.
+- A component is made with others: its element holds copies of them, written by the platform from
+  `<div data-use="name">`, with the values it gives and the parameters it hands on. They are copies
+  like any other, but belong to it: they are changed through it, and when the inner component
+  changes, the outer one and its copies on screens follow. One in use inside another cannot be
+  deleted, and none can be made with itself. The component page and `components.md` name them.
 - Parameters are the only way copies differ. A copy notes its values (`data-map-props`) and is made
   again from component and values when the component changes, keeping element IDs, keys and what
   is in its slots. `insert_component` takes the values, `set_component_props` changes them; one a
@@ -494,8 +499,8 @@ comment in the same way. The overview takes none.
   classes, `data-component`, or a `data-` attribute their code looks for (as icons drawn by
   script). One made from an element of a screen also gets the component files that screen links.
   Its version stays, so copies are not written again. Whole pages are left as they are.
-- In the app a demo page is served as the screens show it: with the project's own component files
-  that every screen loads (its colours, icons drawn by script), and a component of the project in
+- In the app a demo page is served as the screens show it: with the project's own component files and the
+  styles under `assets/` that every screen loads (its colours, icons drawn by script), and a component of the project in
   the screens' content column, where a class most screens wrap their content in gives its width. The
   files stay as written. The count of copies is left out while there are none.
 - Design system › Components, and a project's Design tab, show a tree of components (in a project, what it made and what the

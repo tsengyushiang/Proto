@@ -1377,3 +1377,66 @@ test('makes a table row a component of its own', () => {
   const demo = fs.readFileSync(path.join(data, 'rows/project-components/user-row/user-row.html'), 'utf8')
   assert.match(demo, /data-demo-rows/)
 })
+
+test('makes a component with others, which follow their own component', () => {
+  agent('create_project', { path: 'nested' })
+  const at = <T = unknown>(action: string, args: object = {}) => agent<T>(action, { project: 'nested', ...args })
+  const file = path.join(data, 'nested/features/home/home.html')
+  const home = () => fs.readFileSync(file, 'utf8')
+  const toggle = (extra = '') =>
+    `<button class="toggle" type="button" data-param-text="label" data-param-attr="aria-pressed:on">${extra}</button>`
+  const toggleParams = { label: { type: 'text', default: 'Follow' }, on: { type: 'boolean' } }
+  at('create_component', { name: 'toggle', html: toggle(), css: '.toggle { margin: 0; }', params: toggleParams })
+  const post = `<article class="post"><h2 data-param-text="author">A</h2><div data-use="toggle" data-map-key="follow" data-use-props='{"label":"Join"}' data-use-pass="on:following"></div></article>`
+  const params = { author: { type: 'text', default: 'A' }, following: { type: 'boolean' } }
+  assert.throws(
+    () => at('create_component', { name: 'post', html: post.replace('on:following', 'label:following'), params }),
+    { code: 'invalidInput' },
+  )
+  at('create_component', { name: 'post', html: post, css: '.post { margin: 0; }', params })
+  at('insert_component', { name: 'post', screen: 'home', props: { author: 'Mia', following: true } })
+  const inner = () => /<button[^>]*data-map-component="toggle"[^>]*>[^<]*/.exec(home())![0]
+  assert.match(inner(), /aria-pressed="true"/)
+  assert.match(inner(), />Join$/)
+  assert.match(home(), /toggle\/toggle\.css/)
+  const id = /data-map-id="([^"]+)"/.exec(inner())![1]
+  const holder = /<article[^>]*data-map-id="([^"]+)"/.exec(home())![1]
+
+  // Changed through what holds it.
+  assert.throws(() => at('set_component_props', { screen: 'home', element: id, props: { label: 'No' } }), {
+    code: 'invalidInput',
+  })
+  at('set_component_props', { screen: 'home', element: holder, props: { following: false } })
+  assert.match(inner(), /aria-pressed="false"/)
+
+  // The inner component changes, and what holds it follows.
+  at('update_component', {
+    name: 'toggle',
+    html: toggle().replace('class="toggle"', 'class="toggle round"'),
+    params: toggleParams,
+  })
+  assert.match(inner(), /class="toggle round"/)
+  assert.match(inner(), />Join$/)
+  assert.ok(inner().includes(id))
+  assert.match(home(), />Mia<\/h2>/)
+  const demo = fs.readFileSync(path.join(data, 'nested/project-components/post/post.html'), 'utf8')
+  assert.match(demo, /class="toggle round"/)
+  const problems = at<Record<string, { code: string }[]>>('check_screens')
+  assert.ok(!JSON.stringify(problems).includes('screenComponent'))
+
+  assert.throws(() => at('delete_component', { name: 'toggle' }), { code: 'invalidInput' })
+  assert.throws(() => at('update_component', { name: 'toggle', html: toggle('<i data-use="post"></i>') }), {
+    code: 'invalidInput',
+  })
+  const tried = servePreview(
+    '~p/nested/project-components/post/post.html',
+    undefined,
+    '{"following":true}',
+  ).body.toString()
+  assert.match(tried, /aria-pressed="true"/)
+  assert.ok(
+    at<ComponentInfo[]>('list_components')
+      .find((c) => c.name === 'post')!
+      .uses.includes('toggle'),
+  )
+})

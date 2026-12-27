@@ -62,6 +62,7 @@ const TEXT = {
     fallback: 'Default',
     event: 'Event',
     usedOn: 'Used on',
+    made: 'Made with',
     slot: 'Slot',
     steps: 'Steps',
     stepsText:
@@ -104,6 +105,7 @@ const TEXT = {
     fallback: '預設值',
     event: '事件',
     usedOn: '使用畫面',
+    made: '內含元件',
     slot: '插槽',
     steps: '操作步驟',
     stepsText:
@@ -230,7 +232,7 @@ function componentList(root: string, lang: string) {
       .replaceAll('\n', ' ')
   const table = (head: string[], rows: unknown[][]) =>
     [head, head.map(() => '---'), ...rows].map((row) => `| ${row.map(cell).join(' | ')} |`).join('\n')
-  const parts = listComponents(root, root).map(({ name, description, params, events, copies }) => {
+  const parts = listComponents(root, root).map(({ name, description, params, events, uses, copies }) => {
     const screens = [...new Set(copies.map((c) => c.screen))]
     const values = Object.entries(params).filter(([, p]) => p.type !== 'slot')
     const slots = Object.entries(params).filter(([, p]) => p.type === 'slot')
@@ -238,6 +240,7 @@ function componentList(root: string, lang: string) {
       `## ${name}`,
       description,
       `${text.from}: ${own.has(name) ? text.project : text.system}`,
+      uses.length && `${text.made}: ${uses.join(', ')}`,
       values.length &&
         table(
           [text.param, text.type, text.fallback, text.notes],

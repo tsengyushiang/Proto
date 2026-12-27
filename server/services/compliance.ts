@@ -85,7 +85,11 @@ export function checkScreen(source: string, { terms, components }: Rules): Probl
       wrong.add(name)
       continue
     }
-    const found = copyProblems(source, el, name, component)
+    const lookup = (of: string) => {
+      const parsed = components.get(of)
+      return parsed && { parsed, version: 1 }
+    }
+    const found = copyProblems(source, el, name, component, lookup)
     for (const prop of found.stale) problems.push({ code: 'screenComponentProp', params: { name, prop } })
     // A value the component no longer takes is what to tell of first.
     if (found.differs && !found.stale.length) wrong.add(name)

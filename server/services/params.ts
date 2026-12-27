@@ -3,8 +3,8 @@ import {
   allElements,
   applyEdits,
   attr,
+  childElements,
   classes,
-  descendants,
   fragmentRoot,
   type Edit,
   type Element,
@@ -19,6 +19,10 @@ import type { ListedParam, Param, Params, PropValues } from '../../shared/types.
  *   data-param-attr="href:name …"       attributes
  *   data-param-class="name name:x name:x-*"  classes: the value, x while true, x-<value>
  *   data-param-show="name" or "name=value"   whether it is shown
+ *
+ * A component it is made with stands in it as a copy, which keeps bindings of its own. What this
+ * component says of it: data-use-props, the values; data-use-pass="theirs:mine …", parameters
+ * handed on; data-use-show, as data-param-show.
  */
 export interface Declaration {
   params: Params
@@ -58,6 +62,29 @@ interface Binding {
 
 const words = (value: string | undefined) => (value ?? '').split(/\s+/).filter(Boolean)
 
+/** The elements a component is itself made of: those of the components in it are theirs. */
+export const ownElements = (el: Element): Element[] => [
+  el,
+  ...childElements(el).flatMap((child) => (attr(child, 'data-map-component') === undefined ? ownElements(child) : [])),
+]
+
+/** The components that stand directly in an element. */
+export const nestedIn = (el: Element): Element[] =>
+  childElements(el).flatMap((child) => (attr(child, 'data-map-component') === undefined ? nestedIn(child) : [child]))
+
+/** What is handed on to a component inside: its parameter, and the one of this component. */
+export const passes = (el: Element) =>
+  words(attr(el, 'data-use-pass')).map((pair) => {
+    const [theirs, mine = theirs] = pair.split(':')
+    return { theirs, mine }
+  })
+
+/** Whether a "name" or "name=value" holds. */
+export const holds = (condition: string, valueOf: (name: string) => unknown) => {
+  const [name, detail] = condition.split('=')
+  return detail === undefined ? !!valueOf(name) : String(valueOf(name)) === detail
+}
+
 export function bindings(el: Element): Binding[] {
   const found: Binding[] = []
   for (const kind of ['text', 'slot'] as const) {
@@ -84,6 +111,8 @@ const wrong = (detail: string) => new AppError('invalidInput', { detail })
 /** Attributes a parameter may not change: MAP keeps them, and they would let in code or styles. */
 const KEPT = /^(class|style|on.*|data-map-.*|data-param-.*)$/
 
+const allNested = (el: Element): Element[] => nestedIn(el).flatMap((inner) => [inner, ...allNested(inner)])
+
 /** Refuses a declaration the template does not carry out. */
 export function checkDeclaration({ params }: Declaration, template: string) {
   for (const [name, param] of Object.entries(params)) {
@@ -93,7 +122,15 @@ export function checkDeclaration({ params }: Declaration, template: string) {
     if (param.default !== undefined) checkValue(name, param, param.default)
   }
   const bound = new Set<string>()
-  for (const el of descendants(fragmentRoot(template))) {
+  const top = fragmentRoot(template)
+  for (const el of allNested(top)) {
+    const used = [...passes(el).map((p) => p.mine), ...words(attr(el, 'data-use-show')).map((c) => c.split('=')[0])]
+    for (const name of used) {
+      if (!Object.hasOwn(params, name)) throw wrong(`a component inside names ${name}, which params does not declare`)
+      bound.add(name)
+    }
+  }
+  for (const el of ownElements(top)) {
     for (const { kind, name, detail } of bindings(el)) {
       const param = Object.hasOwn(params, name) ? params[name] : undefined
       if (!param) throw wrong(`data-param-${kind} names ${name}, which params does not declare`)
@@ -182,22 +219,25 @@ export function attributeEdits(source: string, el: Element, changes: Map<string,
   return edits
 }
 
-/** The template as it looks with these values. Content is filled in by the page. */
+/** What a parameter is when this much is given. */
+export function valueOf(params: Params, given: PropValues, name: string) {
+  const param = Object.hasOwn(params, name) ? params[name] : undefined
+  if (!param) return undefined
+  const value = given[name] ?? param.default
+  if (value !== undefined) return value
+  return param.type === 'boolean' ? false : param.type === 'option' ? param.options![0] : undefined
+}
+
+/** The template as it looks with these values. Slots are filled by the page. */
 export function bind(template: string, params: Params, given: PropValues): string {
-  const valueOf = (name: string) => {
-    const param = params[name]
-    const value = given[name] ?? param.default
-    if (value !== undefined) return value
-    return param.type === 'boolean' ? false : param.type === 'option' ? param.options![0] : undefined
-  }
   const edits: Edit[] = []
-  for (const el of descendants(fragmentRoot(template))) {
+  for (const el of ownElements(fragmentRoot(template))) {
     if (!el.sourceCodeLocation) continue
     const changes = new Map<string, string | null>()
     let list: string[] | undefined
     for (const { kind, name, detail } of bindings(el)) {
       if (!Object.hasOwn(params, name) || kind === 'slot') continue
-      const value = valueOf(name)
+      const value = valueOf(params, given, name)
       const { type, options = [] } = params[name]
       if (kind === 'text') {
         const { startTag, endTag } = el.sourceCodeLocation
@@ -232,7 +272,7 @@ export function bind(template: string, params: Params, given: PropValues): strin
 export function listed({ template, declaration }: { template: string; declaration?: Declaration }) {
   const params: Record<string, ListedParam> = { ...declaration?.params }
   if (!declaration || !template) return params
-  for (const el of descendants(fragmentRoot(template))) {
+  for (const el of ownElements(fragmentRoot(template))) {
     for (const { kind, name, detail } of bindings(el)) {
       if (kind === 'attr' && params[name]?.type === 'text') params[name] = { ...params[name], attribute: detail }
     }

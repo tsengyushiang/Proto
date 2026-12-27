@@ -98,7 +98,7 @@ export const systemActions = {
   ),
 
   list_components: define(
-    'Components of the project with their parameters, events, states, usage notes, version and copies. from tells whether the design system gave it or the project made it',
+    'Components of the project with their parameters, the components they use, events, states, usage notes, version and copies. from tells whether the design system gave it or the project made it',
     { scope },
     (a) => library.components(a.scope),
     agent,
@@ -110,7 +110,7 @@ export const systemActions = {
     agent,
   ),
   create_component: define(
-    'Create a component of the project: html is the element (elements beside it, such as what opens it, are for the demo), plus css and js. params declares what may differ between copies, and the element says what each changes with data-param-… attributes; events names what it tells of. Or give screen and elementId to make one from an element. scope "system" adds it to the design system instead (html needed)',
+    'Create a component of the project: html is the element (elements beside it, such as what opens it, are for the demo), plus css and js. params declares what may differ between copies, and the element says what each changes with data-param-… attributes; other components it holds are written <div data-use="name" data-use-props=\'{…}\' data-use-pass="theirs:mine"></div>; events names what it tells of. Or give screen and elementId to make one from an element. scope "system" adds it to the design system instead (html needed)',
     {
       name: text,
       html: optional,

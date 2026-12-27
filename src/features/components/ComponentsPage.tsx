@@ -140,6 +140,9 @@ export function ComponentsPage({ state, act, revision, own = false }: PageProps 
                 <p className="facts">
                   <b title={component.classes.map((c) => `.${c}`).join(' ')}>{component.name}</b>
                   {component.description && <span title={component.description}>{component.description}</span>}
+                  {component.uses.length > 0 && (
+                    <span className="muted">{t('components.uses', { names: component.uses.join(', ') })}</span>
+                  )}
                   {/* The design system belongs to no project, so there is nothing to count there. */}
                   {own && component.copies.length > 0 && (
                     <span className="muted">{t('components.used', { count: component.copies.length })}</span>

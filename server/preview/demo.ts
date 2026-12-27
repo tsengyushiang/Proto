@@ -28,10 +28,20 @@ export function demoAsOnScreens(source: string, project: string, folder: string,
   if (!screens.length) return source
   const linked = screens.map(
     (screen) =>
-      new Set([...screen.matchAll(/(?:href|src)="\.\.\/\.\.\/(project-components\/[^"]+)"/g)].map((m) => m[1])),
+      new Set(
+        [...screen.matchAll(/(?:href|src)="\.\.\/\.\.\/((?:project-components\/|assets\/(?=[^"]*\.css"))[^"]+)"/g)].map(
+          (m) => m[1],
+        ),
+      ),
   )
   const common = [...linked[0]].filter((file) => linked.every((files) => files.has(file)))
-  const page = ensureReferences(source, linkable(project), folder, name, common)
+  // Styles the screens share, such as that of icons: before the components' own, as screens have them.
+  const shared = common
+    .filter((file) => file.startsWith('assets/') && !source.includes(`../../${file}"`))
+    .map((file) => `  <link rel="stylesheet" href="../../${file}">\n`)
+    .join('')
+  const referenced = ensureReferences(source, linkable(project), folder, name, common)
+  const page = referenced.replace(/[ \t]*<link[^>]*styles\/base\.css"[^>]*>\n?|(?=<\/head>)/, (at) => at + shared)
   if (!folder.startsWith('project-components/')) return page
   const styles = common.filter((f) => f.endsWith('.css') && fs.existsSync(path.join(project, f)))
   const width = column(screens, styles.map((f) => fs.readFileSync(path.join(project, f), 'utf8')).join('\n'))

@@ -151,6 +151,7 @@ export const en = {
     implemented: 'implemented',
   },
   components: {
+    uses: 'Made with {{names}}',
     slot: 'Slot',
     forms: { src: 'Image path, e.g. ../../assets/a.png', href: 'Link address', modal: 'id of the modal to open' },
     reset: 'Reset',

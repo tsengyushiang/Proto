@@ -21,6 +21,7 @@ import {
   readPart,
   setProps,
   takeElement,
+  usesOf,
   writeComponent,
   type Copy,
   type Parts,
@@ -204,6 +205,10 @@ export function deleteComponent(name: string) {
   const own = isOwn(name)
   const dir = own ? current() : system()
   if (!componentNames(dir).includes(name)) throw new AppError('componentNotFound', {}, 404)
+  const holder = componentNames(dir).find(
+    (other) => other !== name && usesOf(parsePage(readPart(dir, other, 'html'), other).template).includes(name),
+  )
+  if (holder) throw new AppError('invalidInput', { detail: `${holder} is made with ${name}` })
   const remove = (target: string) =>
     fs.rmSync(path.join(target, componentDir(target, name)), { recursive: true, force: true })
   if (own) {

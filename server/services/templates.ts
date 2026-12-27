@@ -331,6 +331,14 @@ export const RULES = `Structure
   (attributes; a boolean adds or removes one), data-param-class="liked:is-liked kind:card-* tone"
   (a class while true, a class built from the value, the value itself) and data-param-show="liked" or
   "kind=ad" (shown only then). Every declared parameter is bound somewhere.
+- A component that holds what another component already is (a button, an avatar) is made with it,
+  never drawn again: put <div data-use="button" data-use-props='{"label":"Follow"}'></div> in html
+  where it goes (the platform writes the copy there). data-use-pass="theirs:mine" hands a parameter
+  of this component on to it (data-use-pass="selected:following"), data-use-show="mine" shows it
+  only then, and data-map-key on it tells it apart. Make the inner component first.
+- A component looks right with its own CSS and those of the components it holds, so that it can be
+  taken alone: a style that several need, such as that of icons, belongs to a component they are made
+  with, or is in each one's CSS, not in a style sheet under assets/.
 - The element with data-component="<name>", or else the first one, is what pages copy; elements
   beside it are for the demo. <meta name="description"> says when to use it;
   <meta name="state:open" content="<data-map-key>"> names a state of its own and the element clicked

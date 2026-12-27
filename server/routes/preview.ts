@@ -69,18 +69,18 @@ export function servePreview(asked: string, lang?: unknown, props?: unknown) {
   if (file.endsWith('.html')) {
     // The design system's demos take values too.
     const component = /^(?:~system\/)?(?:project-)?components\/([a-z0-9-]+)\/\1\.html$/.exec(relative)?.[1]
-    const source = component ? tried(content.toString('utf8'), component, props) : content.toString('utf8')
+    const source = component ? tried(dir, content.toString('utf8'), component, props) : content.toString('utf8')
     body = previewHtml(demo ? demoAsOnScreens(source, dir, demo[1], demo[2]) : source)
   } else if (file.endsWith('.css')) body = holdStates(content.toString('utf8'))
   return { headers, type, body }
 }
 
 /** The values asked for in the address, on the demo page. The preview is sandboxed. */
-function tried(page: string, name: string, props: unknown) {
+function tried(root: string, page: string, name: string, props: unknown) {
   if (typeof props !== 'string') return page
   try {
     const given = JSON.parse(props) as unknown
-    return given && typeof given === 'object' ? tryOut(page, name, given as Record<string, unknown>) : page
+    return given && typeof given === 'object' ? tryOut(root, page, name, given as Record<string, unknown>) : page
   } catch {
     return page
   }

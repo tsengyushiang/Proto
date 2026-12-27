@@ -9,7 +9,11 @@ import {
   digestOf,
   INDEX_FILE,
   OWN_DIR,
+  refreshNested,
   stampVersions,
+  usesOf,
+  parsePage,
+  readPart,
 } from './components.ts'
 import { refreshReadme } from './readme.ts'
 import { dropHistory } from './snapshot.ts'
@@ -56,11 +60,13 @@ function keep(project: string, name: string) {
 /** The components the screens of a project use. */
 export const used = (project: string) => {
   const files = linkable(project)
-  return new Set(
-    screenNames(project).flatMap((screen) =>
+  return new Set([
+    ...screenNames(project).flatMap((screen) =>
       componentsOn(fs.readFileSync(path.join(project, screenPath(screen)), 'utf8'), files).map((c) => c.name),
     ),
-  )
+    // What the project's own components are made with.
+    ...ownComponents(project).flatMap((name) => usesOf(parsePage(readPart(project, name, 'html'), name).template)),
+  ])
 }
 
 const componentOf = (file: string) => {
@@ -146,6 +152,8 @@ export function normalizeSystem(system: string, more: Record<string, string[]> =
     if (next !== source) writeAtomic(file, next)
   }
   stampVersions(system, completed)
+  refreshNested(system)
+  stampVersions(system)
 }
 
 /** What differs between two sets of named things. */

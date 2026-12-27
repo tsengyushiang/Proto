@@ -30,7 +30,11 @@ import {
   checkDeclaration,
   checkValues,
   declarationScript,
+  holds,
   listed,
+  nestedIn,
+  passes,
+  valueOf,
   readDeclaration,
   scriptOf,
   sortProps,
@@ -103,7 +107,41 @@ const demoSection = (el: Element) => attr(el, 'data-demo') !== undefined || attr
 const rootAmong = (elements: Element[], name: string) =>
   elements.flatMap(descendants).find((el) => attr(el, 'data-component') === name) ?? elements[0]
 
-const clean = (html: string) => html.replace(/\s+data-map-(?:id|rev|component|component-version|props)="[^"]*"/g, '')
+/** Without what a page numbers. The components inside stay marked. */
+const unnumbered = (html: string) => html.replace(/\s+data-map-(?:id|rev|component-version)="[^"]*"/g, '')
+
+/** As a template: not marked as a copy of anything. */
+function clean(html: string) {
+  const bare = unnumbered(html)
+  const unmarked = new Map([
+    ['data-map-component', null],
+    ['data-map-props', null],
+  ])
+  return applyEdits(bare, attributeEdits(bare, fragmentRoot(bare), unmarked))
+}
+
+/** The components by name, as another one is made with them. */
+export type Lookup = (name: string) => { parsed: Parsed; version: number } | undefined
+
+export function lookupIn(root: string): Lookup {
+  const index = readIndex(root)
+  return (name) => {
+    const page = /^[a-z0-9-]+$/.test(name) ? readPart(root, name, 'html') : ''
+    return page ? { parsed: parsePage(page, name), version: index[name]?.version ?? 1 } : undefined
+  }
+}
+
+/** The components a template is made with, itself. */
+export const usesOf = (template: string) =>
+  template ? [...new Set(nestedIn(fragmentRoot(template)).map((el) => attr(el, 'data-map-component')!))] : []
+
+const parsedValues = (json: string) => {
+  try {
+    return JSON.parse(json) as Record<string, unknown>
+  } catch {
+    return {}
+  }
+}
 
 /** A row on its own needs a table around it to be kept. */
 const holdRows = (html: string) =>
@@ -124,7 +162,7 @@ export function parsePage(source: string, name: string): Parsed {
     description: (described && attr(described, 'content')) || '',
     stateKeys,
     template: root ? clean(outer(source, root)) : '',
-    extra: elements.filter((el) => el !== root).map((el) => clean(outer(source, el))),
+    extra: elements.filter((el) => el !== root).map((el) => unnumbered(outer(source, el))),
     declaration: readDeclaration(source),
   }
 }
@@ -156,11 +194,11 @@ export function statesOf(css: string, parsed: Parsed): string[] {
   return ['default', ...found, ...Object.keys(parsed.stateKeys)]
 }
 
+/** A copy's own elements, and the copies in it as a whole each. */
 const elementsOf = (copy: Element): Element[] => [
   copy,
   ...childElements(copy).flatMap((child) =>
-    // Copies of other components are not this component's.
-    attr(child, 'data-map-component') !== undefined ? [] : elementsOf(child),
+    attr(child, 'data-map-component') !== undefined ? [child] : elementsOf(child),
   ),
 ]
 
@@ -196,12 +234,42 @@ export function render(
   meta: Meta,
   values: PropValues = {},
   copy?: { source: string; el: Element },
+  lookup?: Lookup,
 ): string {
   const bound = bind(template, declaration?.params ?? {}, values)
   const edits: Edit[] = []
   const top = fragmentRoot(bound)
 
+  const mine = (name: string) => valueOf(declaration?.params ?? {}, values, name)
+
+  /** A component in the template is made as its own, with what this one says of it. */
+  const inside = (t: Element, c: Element | undefined, name: string) => {
+    const found = lookup?.(name)
+    if (!found?.parsed.template) return false
+    const given = parsedValues(attr(t, 'data-use-props') ?? attr(t, 'data-map-props') ?? '{}')
+    for (const { theirs, mine: handed } of passes(t)) {
+      const value = mine(handed)
+      if (value !== undefined) given[theirs] = value
+    }
+    const { values: own } = sortProps(found.parsed.declaration?.params ?? {}, given)
+    const from = c ? { source: copy!.source, el: c } : { source: bound, el: t }
+    const made = render(found.parsed, { name, version: found.version }, own, from, lookup)
+    const top = fragmentRoot(made)
+    const said = new Map<string, string | null>()
+    for (const key of ['data-use-props', 'data-use-pass', 'data-use-show', 'data-map-key']) {
+      const value = attr(t, key)
+      if (value !== undefined) said.set(key, value)
+    }
+    const shown = attr(t, 'data-use-show')
+    if (shown) said.set('hidden', holds(shown, mine) ? null : '')
+    const { startOffset, endOffset } = t.sourceCodeLocation!
+    edits.push({ start: startOffset, end: endOffset, text: applyEdits(made, attributeEdits(made, top, said)) })
+    return true
+  }
+
   const walk = (t: Element, c: Element | undefined, root: boolean) => {
+    const nested = root ? undefined : attr(t, 'data-map-component')
+    if (nested && t.sourceCodeLocation && inside(t, c, nested)) return
     // The parser adds elements the source leaves out, such as <tbody>: there is nothing to mark.
     if (t.sourceCodeLocation) {
       const changes = new Map<string, string | null>()
@@ -210,7 +278,10 @@ export function render(
         if (/^data-map-(component|component-version|props)$/.test(name)) continue
         const wanted = attr(t, name)
         const pointer = POINTERS.includes(name) || (name === 'href' && value.startsWith('#'))
-        if (name.startsWith('data-map-')) {
+        // What the component it stands in says of it, and whether that hides it.
+        if (name.startsWith('data-use-') || (name === 'hidden' && c && attr(c, 'data-use-show') !== undefined)) {
+          changes.set(name, value)
+        } else if (name.startsWith('data-map-')) {
           if (wanted === undefined || name !== 'data-map-key') changes.set(name, value)
         } else if (pointer && wanted !== undefined && !bindsAttr.includes(`${name}:`)) changes.set(name, value)
       }
@@ -224,7 +295,12 @@ export function render(
     }
     const slot = attr(t, 'data-param-slot')
     if (slot) {
-      const filled = copy && elementsOf(copy.el).find((el) => attr(el, 'data-param-slot') === slot)
+      const filled =
+        copy &&
+        elementsOf(copy.el).find(
+          (el) =>
+            (el === copy.el || attr(el, 'data-map-component') === undefined) && attr(el, 'data-param-slot') === slot,
+        )
       if (filled) {
         const { startTag, endTag } = t.sourceCodeLocation!
         if (endTag)
@@ -281,10 +357,10 @@ function predates(el: Element, params: Params): boolean {
 }
 
 /** What is wrong with a copy, if anything. A component that declares nothing has no say. */
-export function copyProblems(source: string, el: Element, name: string, parsed: Parsed) {
+export function copyProblems(source: string, el: Element, name: string, parsed: Parsed, lookup?: Lookup) {
   if (!parsed.declaration || predates(el, parsed.declaration.params)) return { stale: [], differs: false }
   const { values, stale } = sortProps(parsed.declaration.params, storedProps(el))
-  const expected = render(parsed, { name, version: 1 }, values, { source, el })
+  const expected = render(parsed, { name, version: 1 }, values, { source, el }, lookup)
   return { stale, differs: differs(el, expected) }
 }
 
@@ -317,7 +393,7 @@ export function syncCopies(source: string, system: string): string {
     // What the component no longer takes stays noted, for check_screens to tell.
     const stored = storedProps(copy)
     const { values } = sortProps(parsed.declaration.params, stored)
-    let next = render(parsed, { name, version }, values, { source: page, el: copy })
+    let next = render(parsed, { name, version }, values, { source: page, el: copy }, lookupIn(system))
     if (Object.keys(stored).length) {
       const root = fragmentRoot(next)
       next = applyEdits(next, attributeEdits(next, root, new Map([['data-map-props', JSON.stringify(stored)]])))
@@ -425,19 +501,124 @@ function nextPage(name: string, parts: Parts, current: Parsed | null): string | 
   })
 }
 
+/** Whether a component is made with another, however deep. */
+function contains(lookup: Lookup, name: string, sought: string, seen = new Set<string>()): boolean {
+  if (name === sought) return true
+  if (seen.has(name)) return false
+  seen.add(name)
+  return usesOf(lookup(name)?.parsed.template ?? '').some((inner) => contains(lookup, inner, sought, seen))
+}
+
+const PLACEHOLDER = /<([a-z][a-z0-9]*)\b[^<>]*?\sdata-use="[^"]*"/i
+
+/** Writes each <x data-use="name"> of a demo page as a copy of that component. */
+function expand(page: string, name: string, lookup: Lookup): string {
+  let next = page
+  while (PLACEHOLDER.test(next)) {
+    const el = allElements(next).find((e) => attr(e, 'data-use') !== undefined)
+    if (!el) break
+    const used = attr(el, 'data-use')!
+    const found = lookup(used)
+    if (!found?.parsed.template) throw new AppError('componentNotFound', {}, 404)
+    if (contains(lookup, used, name)) {
+      throw new AppError('invalidInput', { detail: `${name} cannot be made with ${used}, which is made with it` })
+    }
+    const params = found.parsed.declaration?.params ?? {}
+    const given = parsedValues(attr(el, 'data-use-props') ?? '{}')
+    const made = render(
+      found.parsed,
+      { name: used, version: found.version },
+      checkValues(used, params, given),
+      undefined,
+      lookup,
+    )
+    const said = new Map<string, string>()
+    for (const key of ['data-use-props', 'data-use-pass', 'data-use-show', 'data-map-key']) {
+      const value = attr(el, key)
+      if (value !== undefined) said.set(key, value)
+    }
+    const copy = unnumbered(applyEdits(made, attributeEdits(made, fragmentRoot(made), said)))
+    const { startOffset, endOffset } = el.sourceCodeLocation!
+    next = applyEdits(next, [{ start: startOffset, end: endOffset, text: copy }])
+  }
+  return next
+}
+
+/** What is handed on has to be something the component inside takes. */
+function checkPasses(template: string, declaration: Declaration, lookup: Lookup) {
+  const check = (el: Element) => {
+    for (const inner of nestedIn(el)) {
+      const used = attr(inner, 'data-map-component')!
+      const theirs = lookup(used)?.parsed.declaration?.params ?? {}
+      for (const pass of passes(inner)) {
+        const type = theirs[pass.theirs]?.type
+        const own = declaration.params[pass.mine]?.type
+        if (type !== own && !(type === 'text' && own === 'option')) {
+          const detail = `data-use-pass ${pass.theirs}:${pass.mine}: ${used} takes no such ${own} parameter ${pass.theirs}`
+          throw new AppError('invalidInput', { detail })
+        }
+      }
+    }
+  }
+  check(fragmentRoot(template))
+}
+
+/** The page with its template replaced. */
+function withTemplate(page: string, name: string, template: string) {
+  const root = rootAmong(shown(page), name)
+  const { startOffset, endOffset } = root.sourceCodeLocation!
+  return applyEdits(page, [{ start: startOffset, end: endOffset, text: template }])
+}
+
+const made = (parsed: Parsed, name: string, values: PropValues, lookup: Lookup) =>
+  clean(render(parsed, { name, version: 0 }, values, undefined, lookup))
+
+/**
+ * Makes the components that are made with others anew, so that each shows its parts as they are
+ * now. A component that changed by it gets a new version, and its copies follow.
+ */
+export function refreshNested(root: string) {
+  const names = componentNames(root)
+  // Once more for each level one component is inside another.
+  for (let level = 0; level < 5; level++) {
+    let changed = false
+    const lookup = lookupIn(root)
+    for (const name of names) {
+      const page = readPart(root, name, 'html')
+      const parsed = parsePage(page, name)
+      if (!parsed.declaration || !usesOf(parsed.template).length) continue
+      const next = made(parsed, name, {}, lookup)
+      if (next === parsed.template) continue
+      writeAtomic(resolveInside(root, componentFile(root, name, 'html')), withTemplate(page, name, next))
+      changed = true
+    }
+    if (!changed) return
+  }
+}
+
 /**
  * Writes a component to the design system, or with `own` to a project as one of its own. Parts
  * that are not given stay as they are.
  */
 export function writeComponent(system: string, name: string, parts: Parts, own = false) {
   const existing = readPart(system, name, 'html')
-  const page = nextPage(name, parts, existing ? parsePage(existing, name) : null)
+  let page = nextPage(name, parts, existing ? parsePage(existing, name) : null)
   const dir = existing ? componentDir(system, name) : `${own ? OWN_DIR : 'components'}/${checkName(name)}`
   const file = (extension: string) => `${dir}/${name}.${extension}`
   if (page !== null) {
-    const parsed = parsePage(page, name)
+    const lookup = lookupIn(system)
+    page = expand(page, name, lookup)
+    let parsed = parsePage(page, name)
     if (!parsed.template) throw new AppError('componentOneRoot')
-    if (parsed.declaration) checkDeclaration(parsed.declaration, parsed.template)
+    if (parsed.declaration) {
+      checkDeclaration(parsed.declaration, parsed.template)
+      checkPasses(parsed.template, parsed.declaration, lookup)
+      // Shown with its own defaults handed on.
+      if (usesOf(parsed.template).length) {
+        page = withTemplate(page, name, made(parsed, name, {}, lookup))
+        parsed = parsePage(page, name)
+      }
+    }
     writeAtomic(resolveInside(system, file('html')), page)
   } else if (!existing) {
     throw new AppError('componentNotFound', {}, 404)
@@ -558,7 +739,7 @@ export function insertCopy(page: string, system: string, name: string, { props =
   const values = checkValues(name, params, props)
   const at = placeIn(page, place)
   const version = readIndex(system)[name]?.version ?? 1
-  const filled = render(parsed, { name, version }, values)
+  const filled = render(parsed, { name, version }, values, undefined, lookupIn(system))
   let copy = addKeys(ownIds(filled, page))
   const given = new Map<string, string>()
   if (key !== undefined) given.set('data-map-key', key)
@@ -572,18 +753,25 @@ export function insertCopy(page: string, system: string, name: string, { props =
  * A demo page with its component given these values, to try them out. Nothing is written, and what
  * cannot be applied leaves the page as it is.
  */
-export function tryOut(page: string, name: string, given: Record<string, unknown>): string {
-  const { declaration } = parsePage(page, name)
-  const root = rootAmong(shown(page), name)
-  if (!declaration || !root) return page
+export function tryOut(root: string, page: string, name: string, given: Record<string, unknown>): string {
+  const parsed = parsePage(page, name)
+  if (!parsed.declaration || !parsed.template) return page
   try {
-    const template = outer(page, root)
-    const next = bind(template, declaration.params, sortProps(declaration.params, given).values)
-    const { startOffset, endOffset } = root.sourceCodeLocation!
-    return applyEdits(page, [{ start: startOffset, end: endOffset, text: next }])
+    const { values } = sortProps(parsed.declaration.params, given)
+    return withTemplate(page, name, made(parsed, name, values, lookupIn(root)))
   } catch {
     return page
   }
+}
+
+/** The component a copy is a part of, if it was not put into a slot. */
+function partOf(el: Element) {
+  for (let node = el.parentNode; node && 'attrs' in node; node = node.parentNode) {
+    if (attr(node, 'data-param-slot') !== undefined) return undefined
+    const component = attr(node, 'data-map-component')
+    if (component) return component
+  }
+  return undefined
 }
 
 /** Changes what one copy was given; null goes back to the default. Its slots keep what is in them. */
@@ -598,12 +786,17 @@ export function setProps(page: string, system: string, elementId: string, props:
     const detail = `this copy of ${name} is older than its parameters: delete it and use insert_component`
     throw new AppError('invalidInput', { detail })
   }
+  const holder = partOf(el)
+  if (holder) {
+    const detail = `this ${name} is part of ${holder}: set it on that copy, or change it with update_component`
+    throw new AppError('invalidInput', { detail })
+  }
   const reset = Object.keys(props).filter((key) => props[key] === null)
   const given = checkValues(name, params, Object.fromEntries(Object.entries(props).filter(([, v]) => v !== null)))
   const values = { ...sortProps(params, storedProps(el)).values, ...given }
   for (const key of reset) delete values[key]
   const version = readIndex(system)[name]?.version ?? 1
-  const next = render(parsed, { name, version }, values, { source: page, el })
+  const next = render(parsed, { name, version }, values, { source: page, el }, lookupIn(system))
   const { startOffset, endOffset } = el.sourceCodeLocation!
   return { name, page: applyEdits(page, [{ start: startOffset, end: endOffset, text: next }]) }
 }
@@ -642,6 +835,7 @@ export function listComponents(system: string, project: string | null): Componen
       description: parsed.description,
       classes: ownedClasses(css),
       params: listed(parsed),
+      uses: usesOf(parsed.template),
       events: parsed.declaration?.events ?? {},
       states: statesOf(css, parsed),
       copies: pages.flatMap(({ screen, elements }) =>

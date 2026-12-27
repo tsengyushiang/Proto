@@ -123,6 +123,7 @@ An agent that makes no call hears of nothing.
 
 - Each project has its own copy (tokens, terminology, base styles, components, fonts).
 - A copy of a component differs only by its parameters and what is in its slots. Parameters are values code would pass (text, boolean, option), never HTML; slots are filled with components (`insert_component` `into`), and repeated data is one component per item. A hand edit of a copy is refused.
+- A component holding what another component is uses it (`data-use` in `create_component`), so the inner one is made first.
 - Changing the shared system changes **no** project.
 - `sync_design_system` brings the latest into a project, only when the user asks.
 
