@@ -29,6 +29,17 @@ export function ProjectSwitcher({ state, creating }: { state: State; creating: b
       <button className="item" onClick={() => (location.hash = NEW_PROJECT)}>
         + {t('app.newProject')}
       </button>
+      {!!state.others?.length && <p className="muted menu-head">{t('app.otherProjects')}</p>}
+      {state.others?.map((name) => (
+        <button
+          key={name}
+          className="item"
+          aria-current={name === shown ? 'true' : undefined}
+          onClick={() => (location.hash = projectHref(name))}
+        >
+          {name}
+        </button>
+      ))}
     </Menu>
   )
 }

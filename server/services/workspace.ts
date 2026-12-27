@@ -12,6 +12,7 @@ import { checkScreen, systemRules } from './compliance.ts'
 import { isSeeded, seedSystem } from './seed.ts'
 import { migrateProject, migrateSystem } from './migrate.ts'
 import { refreshReadme } from './readme.ts'
+import { listAccounts } from './accounts.ts'
 import { adoptProject, normalizeSystem, ownComponents, unsynced, updateProject } from './system.ts'
 import { describeElements, readMap } from './map.ts'
 import { assertProject, isProject } from './project.ts'
@@ -161,6 +162,12 @@ export function deleteProject(name: string) {
 }
 
 export const listProjects = (): string[] => projectsIn(userDir())
+
+/** The projects of all other accounts, as `<account>/<project>`, for the administrator to look at. */
+export const othersProjects = (): string[] =>
+  listAccounts()
+    .filter((a) => a.name !== me()?.name)
+    .flatMap((a) => projectsIn(userDir(a.name)).map((name) => `${a.name}/${name}`))
 
 /** A file broken by an outside edit must not take the whole app down. */
 function orEmpty<T>(read: () => T[]): T[] {

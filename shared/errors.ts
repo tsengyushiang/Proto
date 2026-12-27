@@ -11,6 +11,7 @@ const messages = {
   shortPassword: 'A password needs at least {{min}} characters',
   badUserName: 'A user name is 2 to 30 lowercase letters, numbers, - or _',
   userExists: 'That user name is taken',
+  readOnlyProject: 'This project belongs to another account: it can only be looked at and exported',
   systemLocked: 'This account may not change the design system. The administrator can allow it',
   shareClosed: 'This shared link is closed',
   notFound: 'Not found',

@@ -31,6 +31,8 @@ export const en = {
     loading: 'Loading…',
     language: 'Language',
     project: 'Project',
+    otherProjects: 'Other accounts',
+    readOnly: 'Read only',
     projectName: 'Project name',
     newProject: 'New project',
     share: 'Share',

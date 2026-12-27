@@ -4,7 +4,7 @@ import path from 'node:path'
 import { Router } from 'express'
 import { config } from '../config.ts'
 import { AppError } from '../lib/errors.ts'
-import { shareAt, userOfPreviewKey } from '../services/accounts.ts'
+import { shareAt, userOfPreviewKey, viewOfKey } from '../services/accounts.ts'
 import { asUser, type User } from '../services/user.ts'
 import { resolveInside } from '../lib/files.ts'
 import { demoAsOnScreens } from '../preview/demo.ts'
@@ -55,6 +55,17 @@ function allowed(path: string): { user: User; asked: string } {
   if (kind === 'k') {
     const user = userOfPreviewKey(key)
     if (user) return { user, asked: rest }
+    const view = viewOfKey(key)
+    if (view) {
+      // Whatever project the address names, the key's is read.
+      const file = rest.replace(/^~p\/[^/]+\//, '')
+      const owner = { name: view.owner, admin: false, system: false }
+      // Not left to fall back to another project of the owner.
+      if (asUser(owner, listProjects).includes(view.project)) {
+        const asked = file.startsWith('~system/') ? file : `~p/${view.project}/${file}`
+        return { user: owner, asked }
+      }
+    }
   }
   if (kind === 's' && DEMO.test(rest) && !parts.some((p) => p.startsWith('.'))) {
     const share = shareAt(key)

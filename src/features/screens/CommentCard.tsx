@@ -6,6 +6,7 @@ import { Folded } from '../../components/Folded.tsx'
 import { Icon } from '../../components/Icon.tsx'
 import type { ICONS } from '../../components/icons.ts'
 import { shorten } from '../../components/text.ts'
+import { lockedHere } from '../shell/address.ts'
 import { isSheet, NONE_OWN, sheetLabel } from '../components/route.ts'
 import { Tagged } from './Tagged.tsx'
 
@@ -13,7 +14,7 @@ interface Props {
   act: Act
   comment: Comment
   /** To name the screen or specification page the comment is on, when `page` is another. */
-  state: Pick<State, 'map' | 'spec'>
+  state: Pick<State, 'map' | 'spec' | 'readOnly'>
   page?: string
   selected: boolean
   /** Its element is not on screen. */
@@ -65,13 +66,15 @@ export function CommentCard({ act, comment, selected, missing, beside, onShow, s
         <span className="actions">
           {/* Beside its element there is nothing to go and see. */}
           {!beside && button('show', t('screens.show'), () => onShow(comment))}
-          {status === 'resolved' &&
+          {!lockedHere(project) &&
+            status === 'resolved' &&
             button('again', t('screens.reopen'), () => void act('update_comment_status', { id, status: 'open' }))}
-          {button('remove', t('common.delete'), () => {
-            void confirm(t('screens.confirmRemove'), t('common.delete')).then(
-              (yes) => yes && act('delete_comment', { id }),
-            )
-          })}
+          {!lockedHere(project) &&
+            button('remove', t('common.delete'), () => {
+              void confirm(t('screens.confirmRemove'), t('common.delete')).then(
+                (yes) => yes && act('delete_comment', { id }),
+              )
+            })}
         </span>
       </div>
       <Folded text={comment.comment}>

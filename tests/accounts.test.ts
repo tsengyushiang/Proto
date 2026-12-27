@@ -274,3 +274,43 @@ test('ends the sessions and tokens of a closed account', async () => {
 async function cookieOf(name: string) {
   return (await send('/api/auth/login', { body: { name, password: 'password-3' } })).cookie
 }
+
+test('lets the administrator look at and export the projects of others, but change nothing', async () => {
+  const login = (name: string, password: string) => send('/api/auth/login', { body: { name, password } })
+  const session = await login('boss', 'password-1')
+  const boss = as(session.cookie)
+  assert.equal((await boss.post('/api/auth/users', { name: 'dora', password: 'password-9' })).status, 200)
+  const amy = as((await login('dora', 'password-9')).cookie)
+  assert.equal((await amy.post('/api/create_project', { path: 'hers' })).status, 200)
+  const at = { 'x-map-project': encodeURIComponent('dora/hers') }
+  const read = (url: string, headers: Record<string, string> = {}) =>
+    send(url, { headers: { cookie: session.cookie, ...at, ...headers } })
+
+  const state = json(await read('/api/state'))
+  assert.equal(state.name, 'dora/hers')
+  assert.equal(state.readOnly, true)
+  assert.ok(state.others.includes('dora/hers'))
+  assert.equal((await read('/api/export?project=dora/hers')).status, 200)
+  assert.equal((await boss.post('/api/get_activity', {}, at)).status, 200)
+  const page = `/preview/~k/${state.previewKey}/~p/hers/index.html`
+  assert.equal((await send(page)).status, 200)
+
+  for (const [action, args] of [
+    ['delete_project', { path: 'hers' }],
+    ['add_comment', { screen: 'home', comment: 'no' }],
+    ['get_prompt', {}],
+    ['create_share', {}],
+  ] as const) {
+    assert.equal((await boss.post(`/api/${action}`, args, at)).status, 403, action)
+  }
+  assert.ok(json(await amy.get('/api/state')).projects.includes('hers'))
+
+  // Nobody else, and no agent, the administrator's included.
+  const token = json(await boss.get('/api/auth/me')).token
+  const agent = await send('/api/export?project=dora/hers', { headers: { authorization: `Bearer ${token}` } })
+  assert.equal(agent.status, 403)
+  assert.equal((await amy.get('/api/export?project=boss/old')).status, 403)
+  assert.equal((await read('/api/export?project=dora/nothing')).status, 404)
+  assert.equal((await read('/api/export?project=../hers')).status, 404)
+  assert.deepEqual(json(await amy.get('/api/state')).others, [])
+})

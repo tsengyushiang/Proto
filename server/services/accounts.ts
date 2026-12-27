@@ -181,6 +181,33 @@ export function userOfPreviewKey(key: string): User | null {
   return same(previewKey(name), key) ? userNamed(name) : null
 }
 
+/** A project of another account, as the administrator names it: `<account>/<project>`. */
+export interface Viewed {
+  owner: string
+  project: string
+}
+
+/**
+ * The preview key for looking at another account's project. It reads that one project alone: the
+ * project's scripts can see the address, so neither the administrator's key goes in, nor the owner's.
+ */
+export function viewKey(admin: string, { owner, project }: Viewed): string {
+  const account = accounts().find((a) => a.name === admin)
+  if (!account) return ''
+  const what = Buffer.from(JSON.stringify([admin, owner, project])).toString('base64url')
+  return `${what}.${sign('view', what, account.password, account.token)}`
+}
+
+export function viewOfKey(key: string): Viewed | null {
+  try {
+    const [admin, owner, project] = JSON.parse(Buffer.from(key.split('.')[0], 'base64url').toString()) as string[]
+    if (!userNamed(admin)?.admin || !same(viewKey(admin, { owner, project }), key)) return null
+    return { owner, project }
+  } catch {
+    return null
+  }
+}
+
 /** Lets an agent fetch one project's file for a while, without being given the token again. */
 export function exportTicket(name: string, project: string, until = Date.now() + TICKET): string {
   const account = accounts().find((a) => a.name === name)

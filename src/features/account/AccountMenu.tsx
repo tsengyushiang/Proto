@@ -13,6 +13,8 @@ export function AccountMenu() {
 
   const logout = async () => {
     await fetch('/api/auth/logout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    // The next to log in here may be somebody else: they do not start on this page.
+    history.replaceState(null, '', location.pathname)
     location.reload()
   }
 

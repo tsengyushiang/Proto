@@ -118,7 +118,7 @@ export function Preview({
   }, [path])
 
   const project = share ? null : viewed()
-  const own = project ? `~p/${encodeURIComponent(project)}/` : ''
+  const own = project ? `~p/${encodeURIComponent(project.slice(project.indexOf('/') + 1))}/` : ''
   const prefix = share ? `~s/${share}/` : `~k/${key}/${version ? `~${version}/` : own}`
   const owner = useRef(prefix)
   owner.current = prefix

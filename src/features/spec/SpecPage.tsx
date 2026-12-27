@@ -22,7 +22,7 @@ export function SpecPage({ state, act }: PageProps) {
   const [visit, setVisit] = useState(0)
   const file = state.spec.some((s) => s.file === asked) ? asked : (state.spec[0]?.file ?? '')
   const revision = usePageRevision(away ? featurePath(away) : file, state.pageRevisions)
-  const marking = useMarking({ draftKey: `${state.path}\0spec`, place: file, revision, off: !!away })
+  const marking = useMarking({ draftKey: `${state.path}\0spec`, place: file, revision, off: !!away || state.readOnly })
 
   const changed = useChanged(state.path, state.changed, away ? '' : file)
 
@@ -101,7 +101,7 @@ export function SpecPage({ state, act }: PageProps) {
         revision={revision}
         reload={marking.reload}
         config={marking.config(away ? [] : comments.filter((c) => c.screen === file))}
-        viewOnly={!!away}
+        viewOnly={!!away || state.readOnly}
         onCompose={marking.compose}
         onMessage={onMessage}
       />

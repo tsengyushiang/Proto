@@ -44,8 +44,11 @@ what a click does, to place components or to edit an element: those are asked fo
   Nobody registers by themselves. Accounts, passwords and tokens are managed in the app only, not
   with an agent's token. A password has at least 8 characters; after 5 wrong ones a name
   waits a minute. A login lasts 30 days; a new password ends the others, and replaces the agent token.
-- **Projects belong to one account** and nobody else sees them, the administrator included, in the
-  app and through agents. Two accounts may use the same project name.
+- **Projects belong to one account.** Two accounts may use the same project name. Nobody else sees
+  them, except that the administrator, logged in to the app, may **look at and export** all of them
+  (listed as account/project under the project menu, marked 唯讀), so that work is not lost when
+  somebody forgets or leaves. Nothing there can be changed: no comment, share link or delete. Agents
+  see their own account's projects only, the administrator's too.
 - **The design system is shared** by everybody: all see it, comment on it and sync it to their own
   projects. Only the administrator, and those allowed, change it, also through their agents.
   Comments on it that wait are given only to their agents. A comment there is removed or changed by

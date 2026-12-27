@@ -145,6 +145,9 @@ Read in `server/config.ts` from the environment:
   assets of one shared project. `/api/auth` and `/api/shares/<token>` are open;
   what `/api/auth` changes for a logged-in person refuses a token. The app may not be framed. The account's key
   is signed over its password and token. `create_share` and `remove_share` refuse a token.
+- The administrator's browser (not a token) may name `<account>/<project>`: `/state`, `/history`,
+  `/export`, `/download` and the statistics reads answer, every other action is refused, and
+  `/events` tells of everybody's changes. Its previews get a key for that one project.
 
 ## Adding an operation
 

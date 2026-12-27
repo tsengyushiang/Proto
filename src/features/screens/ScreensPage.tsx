@@ -61,6 +61,7 @@ export function ScreensPage({ state, act }: PageProps) {
     draftKey: `${state.path}\0comment`,
     place: active?.id ?? '',
     revision,
+    off: state.readOnly,
   })
   // Back, Forward and links of the app. Listened to once: a listener added anew while the event is
   // being handled, as when the page renders in between, would miss it.
@@ -141,6 +142,7 @@ export function ScreensPage({ state, act }: PageProps) {
             />
           ) : undefined
         }
+        viewOnly={state.readOnly}
         onCompose={marking.compose}
         onMessage={onMessage}
         notice={
@@ -161,7 +163,7 @@ export function ScreensPage({ state, act }: PageProps) {
         elsewhere={elsewhere}
         input={(input) => ({ ...(views.view && { view: views.view }), ...input })}
         hint={
-          map.screens.length === 1 && !onScreens.length && !state.prompts.length ? (
+          !state.readOnly && map.screens.length === 1 && !onScreens.length && !state.prompts.length ? (
             <FirstHint project={state.name} />
           ) : undefined
         }

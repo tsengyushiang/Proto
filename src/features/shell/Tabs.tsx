@@ -35,14 +35,16 @@ export function Tabs({ area, name, state, act }: Route & { state: State; act: Ac
           </a>
         ))}
         <span className="spacer" />
-        <button
-          className="ghost icon"
-          title={t('app.share')}
-          aria-label={t('app.share')}
-          onClick={() => setOpen('share')}
-        >
-          <Icon name="share" />
-        </button>
+        {!state.readOnly && (
+          <button
+            className="ghost icon"
+            title={t('app.share')}
+            aria-label={t('app.share')}
+            onClick={() => setOpen('share')}
+          >
+            <Icon name="share" />
+          </button>
+        )}
         <button
           className="ghost icon"
           title={t('app.exportProject')}
@@ -52,14 +54,16 @@ export function Tabs({ area, name, state, act }: Route & { state: State; act: Ac
           <Icon name="archive" />
         </button>
         {/* Here, not in the list of projects: a slip while choosing one must not delete it. */}
-        <button
-          className="ghost icon danger"
-          title={t('app.deleteProject', { name: state.name })}
-          aria-label={t('app.deleteProject', { name: state.name })}
-          onClick={() => void remove()}
-        >
-          <Icon name="remove" />
-        </button>
+        {!state.readOnly && (
+          <button
+            className="ghost icon danger"
+            title={t('app.deleteProject', { name: state.name })}
+            aria-label={t('app.deleteProject', { name: state.name })}
+            onClick={() => void remove()}
+          >
+            <Icon name="remove" />
+          </button>
+        )}
       </div>
       {open === 'share' && <ShareDialog state={state} act={act} onClose={close} />}
       {open === 'export' && <ExportDialog {...project} />}

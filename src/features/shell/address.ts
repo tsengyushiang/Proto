@@ -58,6 +58,9 @@ export function fillAddress(name: string) {
   history.replaceState(null, '', projectHref(name, rest || 'overview'))
 }
 
+/** Another account's project is being looked at: nothing on its pages changes it. */
+export const lockedHere = (state: { readOnly?: boolean }) => !!state.readOnly && !location.hash.startsWith('#system')
+
 /** To another project, as when the one shown is gone. */
 export function leaveProject() {
   viewing = null

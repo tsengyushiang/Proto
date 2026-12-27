@@ -449,3 +449,10 @@ nav .badge {
   margin-left: var(--ui-3);
   color: var(--ui-accent-100);
 }
+
+/* A heading between the items of a menu, lined up with them. */
+.menu-head {
+  margin: var(--ui-2) 0 var(--ui-1);
+  padding: 0 var(--ui-3);
+  font-size: var(--ui-text-xs);
+}

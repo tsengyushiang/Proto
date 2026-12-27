@@ -43,6 +43,7 @@
 | [ ] | P16 | 沒有權限的帳號不能改設計系統 | 請 agent 加一個 token | 已寫 design.md Accounts |
 | [ ] | P18 | 改密碼後 agent token 與匯出網址失效，需重新連線 | 改密碼後用舊指令連線 | 已寫 design.md Accounts |
 | [ ] | P19 | 別人改自己的專案時，我的畫面不會收到通知 | 兩個帳號同時開著 | 已寫 design.md Accounts |
+| [ ] | P20 | 管理員可查看、匯出所有帳號的專案，但不能修改或刪除 | 專案選單的「其他帳號」 | 已寫 design.md Accounts |
 | [ ] | P08 | 下載 zip：專案檔案、map.json、不含 .map，雙擊可用 | 解壓後開 index.html | 已寫 D:291-292, V:119-123, R:31-33 |
 | [ ] | P09 | 下載附 steps.html（步驟代號同畫面），index.html 有連結，map.json 帶代號與 key | 開 steps.html | 已寫 D:292-295 |
 | [ ] | P10 | 專案自己已有 steps.html 時改名 interaction-steps.html | 做一個 steps.html 再下載 | 已寫 D:297 |

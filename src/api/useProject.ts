@@ -75,19 +75,23 @@ export function useProject() {
     async (action, args = {}) => {
       // A file goes as it is; anything else as JSON.
       const file = args instanceof Blob
+      // The design system is one's own to change, whoever's project was looked at last.
+      const past = !!viewed()?.includes('/') && location.hash.startsWith('#system')
       const res = await fetch(`/api/${action}`, {
         method: 'POST',
-        headers: { 'content-type': file ? 'application/octet-stream' : 'application/json', ...about() },
+        headers: { 'content-type': file ? 'application/octet-stream' : 'application/json', ...(past ? {} : about()) },
         body: file ? args : JSON.stringify(args),
       })
       const data = await res.json()
       setError(res.ok ? null : { code: data.code, params: data.params, message: data.error })
       if (!res.ok) return undefined
       // A lookup changes nothing and brings no state.
-      if (data.state) setState(data.state)
+      // Its state is of one's own project, not of the one in the address: that one is read again.
+      if (data.state && past) void load()
+      else if (data.state) setState(data.state)
       return data.result
     },
-    [setState],
+    [setState, load],
   )
 
   useEffect(() => {

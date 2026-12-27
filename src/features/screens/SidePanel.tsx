@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { lockedHere } from '../shell/address.ts'
 import { useActivity } from '../../api/useActivity.ts'
 import { Icon } from '../../components/Icon.tsx'
 import { Activity } from './Activity.tsx'
@@ -49,7 +50,7 @@ export function SidePanel({ handOff, hint, ...activity }: Props) {
         <Activity {...activity} end={hide}>
           {hint}
         </Activity>
-        <HandOff act={activity.act} comments={handOff} project={state.name} />
+        {!lockedHere(state) && <HandOff act={activity.act} comments={handOff} project={state.name} />}
       </aside>
     )
   }

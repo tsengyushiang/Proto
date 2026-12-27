@@ -48,8 +48,10 @@ export function ComponentsPage({ state, act, revision, own = false }: PageProps 
   const place = placeOf(name)
   // A project's copy of the design system is only looked at here.
   const copy = own && group === 'system'
+  // Another account's project is only looked at too.
+  const locked = own && !!state.readOnly
   const marking = useMarking({
-    off: copy,
+    off: copy || locked,
     draftKey: `${own ? state.path : 'system'}\0components\0${name}`,
     place,
     revision,
@@ -100,18 +102,20 @@ export function ComponentsPage({ state, act, revision, own = false }: PageProps 
       {!name ? (
         <section className="stage">
           <p className="muted">{t('components.emptyOwn')}</p>
-          <button className="comment-page" onClick={marking.compose}>
-            <Icon name="pencil" /> {t('screens.commentPage')}
-          </button>
+          {!locked && (
+            <button className="comment-page" onClick={marking.compose}>
+              <Icon name="pencil" /> {t('screens.commentPage')}
+            </button>
+          )}
         </section>
       ) : (
         <Stage
           {...marking.stage}
-          viewOnly={copy}
+          viewOnly={copy || locked}
           onCompose={marking.compose}
           // A copy of a system component is not commented on here: this says where to.
           tools={
-            copy ? (
+            copy && !locked ? (
               <a className="button" href={componentHref({ name }, false)}>
                 {t('components.inSystem')}
               </a>

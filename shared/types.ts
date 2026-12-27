@@ -231,6 +231,10 @@ export interface State {
   /** That call, or null. */
   failure: Failure | null
   projects: string[]
+  /** For the administrator: the projects of other accounts, as `<account>/<project>`. */
+  others?: string[]
+  /** The project shown is another account's. */
+  readOnly?: boolean
   path: string | null
   /** Goes into the address of previews, and the token of the shared address, if it is open. */
   previewKey?: string

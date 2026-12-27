@@ -15,7 +15,8 @@ interface Props {
 
 export function Header({ state, area, creating }: Props) {
   const { t, i18n } = useTranslation()
-  const project = area === 'project' && state.path
+  // Somebody without a project of their own may still have others' to look at.
+  const project = area === 'project' && (state.path || !!state.others?.length)
   return (
     <header>
       <Logo />
@@ -27,6 +28,7 @@ export function Header({ state, area, creating }: Props) {
         ))}
       </div>
       {project && <ProjectSwitcher state={state} creating={creating} />}
+      {project && !creating && state.readOnly && <span className="chip">{t('app.readOnly')}</span>}
       <span className="spacer" />
       <select
         aria-label={t('app.language')}
