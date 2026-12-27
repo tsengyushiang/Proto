@@ -4,8 +4,8 @@
 }
 body {
   margin: 0;
-  background: var(--ui-slate-50);
-  color: var(--ui-slate-900);
+  background: var(--ui-gray-50);
+  color: var(--ui-gray-900);
   font: var(--ui-text-sm) / 1.5 var(--ui-font);
 }
 #root {
@@ -23,7 +23,7 @@ h3 {
   font-size: 13px;
 }
 .muted {
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
 }
 .spacer {
   flex: 1;
@@ -38,7 +38,7 @@ header {
   gap: var(--ui-2);
   align-items: center;
   padding: var(--ui-2) var(--ui-4);
-  border-bottom: 1px solid var(--ui-slate-200);
+  border-bottom: 1px solid var(--ui-gray-200);
   background: var(--ui-white);
 }
 main {
@@ -70,13 +70,13 @@ aside,
 }
 nav {
   padding-top: var(--ui-3);
-  border-right: 1px solid var(--ui-slate-200);
+  border-right: 1px solid var(--ui-gray-200);
 }
 aside {
   display: flex;
   flex-direction: column;
   padding: 0;
-  border-left: 1px solid var(--ui-slate-200);
+  border-left: 1px solid var(--ui-gray-200);
 }
 .aside-body {
   flex: 1;
@@ -114,7 +114,7 @@ aside label {
   max-height: 60%;
   overflow: auto;
   padding: var(--ui-2) var(--ui-3);
-  border-top: 1px solid var(--ui-slate-200);
+  border-top: 1px solid var(--ui-gray-200);
 }
 .handoff textarea {
   width: 100%;
@@ -132,7 +132,7 @@ table {
 th,
 td {
   padding: var(--ui-2);
-  border-bottom: 1px solid var(--ui-slate-200);
+  border-bottom: 1px solid var(--ui-gray-200);
   text-align: left;
   vertical-align: top;
 }
@@ -144,7 +144,7 @@ td {
   gap: var(--ui-2);
   min-height: 0;
   padding: var(--ui-3);
-  background: var(--ui-slate-100);
+  background: var(--ui-gray-100);
   overflow: auto;
 }
 .toolbar {
@@ -164,7 +164,7 @@ td {
 }
 iframe {
   flex: 1;
-  border: 1px solid var(--ui-slate-300);
+  border: 1px solid var(--ui-gray-300);
   border-radius: var(--ui-radius);
   background: var(--ui-white);
 }
@@ -195,7 +195,7 @@ code {
 pre {
   overflow: auto;
   padding: var(--ui-2);
-  background: var(--ui-slate-100);
+  background: var(--ui-gray-100);
   white-space: pre-wrap;
 }
 button.step {
@@ -214,7 +214,7 @@ button.step[aria-current] {
   max-width: 640px;
   margin: var(--ui-4) auto;
   padding: var(--ui-6);
-  border: 1px solid var(--ui-slate-200);
+  border: 1px solid var(--ui-gray-200);
   border-radius: var(--ui-radius-lg);
   background: var(--ui-white);
   box-shadow: var(--ui-shadow);
@@ -253,7 +253,7 @@ button.step[aria-current] {
   flex: 1;
   padding: var(--ui-2);
   border-radius: var(--ui-radius);
-  background: var(--ui-slate-100);
+  background: var(--ui-gray-100);
   user-select: all;
 }
 /* The token specimen sheet. */
@@ -262,7 +262,7 @@ button.step[aria-current] {
   overflow-x: auto;
   margin: var(--ui-1) 0 var(--ui-3);
   padding: var(--ui-2) 0;
-  border: 1px solid var(--ui-slate-200);
+  border: 1px solid var(--ui-gray-200);
   border-radius: var(--ui-radius);
   font: var(--ui-text-xs) var(--ui-mono);
 }
@@ -277,7 +277,7 @@ button.step[aria-current] {
   background: #fee2e2;
 }
 .diff-gap {
-  color: var(--ui-slate-400);
+  color: var(--ui-gray-400);
 }
 /* Under the preview, so that it covers nothing and a modal cannot hide it. */
 .float-tools {
@@ -293,8 +293,8 @@ button.step[aria-current] {
   max-width: calc(100% - 8px);
   margin: 6px auto 0;
   padding: var(--ui-1) var(--ui-2);
-  border: 1px solid var(--ui-slate-300);
-  border-radius: 20px;
+  border: 1px solid var(--ui-gray-300);
+  border-radius: 3px;
   background: var(--ui-white);
   box-shadow: var(--ui-shadow-lg);
   white-space: nowrap;
@@ -343,7 +343,7 @@ button.step[aria-current] {
   white-space: nowrap;
 }
 .view-toggles button.ghost {
-  border-color: var(--ui-slate-300);
+  border-color: var(--ui-gray-300);
   background: var(--ui-white);
 }
 /* The menu fills its row as the buttons beside it do. */
@@ -359,7 +359,7 @@ button.step[aria-current] {
   white-space: nowrap;
 }
 .view-toggles .blocks.on summary {
-  border-color: var(--ui-slate-900);
+  border-color: var(--ui-gray-900);
   font-weight: 600;
 }
 .view-toggles .menu > div {
@@ -380,7 +380,7 @@ button.step[aria-current] {
   color: #1e40af;
 }
 .canvas.is-frozen > iframe {
-  border: 2px solid #2563eb;
+  border: 2px solid var(--ui-accent-600);
 }
 
 /* The components, one variant at a time. */
@@ -471,7 +471,7 @@ nav input[type='search'] {
   align-items: center;
   margin: 0;
   padding: var(--ui-2) var(--ui-3);
-  border-bottom: 1px solid var(--ui-slate-200);
+  border-bottom: 1px solid var(--ui-gray-200);
 }
 .live .muted {
   margin-left: auto;
@@ -482,7 +482,7 @@ nav input[type='search'] {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--ui-slate-300);
+  background: var(--ui-gray-300);
 }
 .busy .pulse {
   background: #16a34a;
@@ -508,8 +508,8 @@ nav input[type='search'] {
   overflow: auto;
   margin: 0 0 var(--ui-1);
   padding-left: var(--ui-2);
-  border-left: 2px solid var(--ui-slate-300);
-  color: var(--ui-slate-500);
+  border-left: 2px solid var(--ui-gray-300);
+  color: var(--ui-gray-500);
   white-space: pre-wrap;
 }
 .live .doing {
@@ -540,20 +540,20 @@ nav input[type='search'] {
   width: min(640px, 92vw);
   max-height: 80vh;
   padding: 0;
-  border: 1px solid var(--ui-slate-200);
-  border-radius: 12px;
+  border: 1px solid var(--ui-gray-200);
+  border-radius: 3px;
 }
 .dialog[open] {
   display: flex;
   flex-direction: column;
 }
 .dialog::backdrop {
-  background: rgb(15 23 42 / 0.4);
+  background: rgb(24 24 27 / 0.4);
 }
 .dialog-title {
   justify-content: space-between;
   padding: var(--ui-2) var(--ui-3);
-  border-bottom: 1px solid var(--ui-slate-200);
+  border-bottom: 1px solid var(--ui-gray-200);
 }
 .dialog-body {
   overflow: auto;
@@ -576,8 +576,8 @@ nav input[type='search'] {
 }
 .said .request {
   padding: var(--ui-2) var(--ui-3);
-  border-radius: 8px;
-  background: var(--ui-slate-100);
+  border-radius: 3px;
+  background: var(--ui-gray-100);
   white-space: pre-wrap;
 }
 .part summary {
@@ -623,8 +623,8 @@ aside.rail button {
   width: min(320px, 100vw - 16px);
   max-height: min(440px, 100vh - 16px);
   padding: var(--ui-3);
-  border: 1px solid var(--ui-slate-300);
-  border-radius: 12px;
+  border: 1px solid var(--ui-gray-300);
+  border-radius: 3px;
   background: var(--ui-white);
   box-shadow: var(--ui-shadow-lg);
   overflow: auto;
@@ -681,10 +681,10 @@ aside.rail button {
   background: transparent;
   box-shadow: none;
   color: transparent;
-  caret-color: var(--ui-slate-900);
+  caret-color: var(--ui-gray-900);
 }
 .tagged textarea::placeholder {
-  color: var(--ui-slate-400);
+  color: var(--ui-gray-400);
 }
 .tagged textarea::selection {
   color: transparent;
@@ -728,14 +728,14 @@ aside.rail button {
 .floating .comment + .comment {
   margin-top: var(--ui-2);
   padding-top: var(--ui-2);
-  border-top: 1px solid var(--ui-slate-200);
+  border-top: 1px solid var(--ui-gray-200);
 }
 
 /* Statistics: a board that fits the window, two charts side by side where there is room */
 .stats {
   overflow: auto;
   padding: var(--ui-3);
-  background: var(--ui-slate-100);
+  background: var(--ui-gray-100);
 }
 .stats > * {
   max-width: 1440px;
@@ -757,13 +757,13 @@ aside.rail button {
 .chart-card {
   margin: 0;
   padding: var(--ui-2) var(--ui-3);
-  border: 1px solid var(--ui-slate-200);
-  border-radius: 12px;
+  border: 1px solid var(--ui-gray-200);
+  border-radius: 3px;
   background: var(--ui-white);
 }
 .totals dt,
 .chart-card figcaption {
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
   font-size: var(--ui-text-xs);
 }
 .totals dd {
@@ -815,7 +815,7 @@ svg.glyph {
 .failures .from {
   min-width: 0;
   overflow: hidden;
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -826,7 +826,7 @@ svg.glyph {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--ui-slate-400);
+  color: var(--ui-gray-400);
   text-align: left;
   text-overflow: ellipsis;
 }
@@ -835,7 +835,7 @@ svg.glyph {
 }
 .failures time {
   flex: none;
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
   white-space: nowrap;
 }
 .failures button[aria-pressed='true'] {
@@ -853,15 +853,15 @@ svg.glyph {
 }
 .unused li {
   padding: var(--ui-1) var(--ui-2);
-  border: 1px dashed var(--ui-slate-300);
-  border-radius: 8px;
+  border: 1px dashed var(--ui-gray-300);
+  border-radius: 3px;
 }
 .unused li.elsewhere,
 .unused li.elsewhere code {
-  color: var(--ui-slate-400);
+  color: var(--ui-gray-400);
 }
 .unused code {
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
 }
 
 /* The messages behind the charts, beside the board */
@@ -960,7 +960,7 @@ nav > .segmented button {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 9rem;
 }
 .tree-count small {
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
 }
 .chart-card figcaption {
   display: flex;
@@ -1004,7 +1004,7 @@ nav > .segmented button {
   width: 172px;
   height: 372px;
   overflow: hidden;
-  border: 1px solid var(--ui-slate-300);
+  border: 1px solid var(--ui-gray-300);
   border-radius: var(--ui-radius);
 }
 .state-thumb iframe {
@@ -1029,12 +1029,12 @@ nav > .segmented button {
   background: transparent;
 }
 .state-thumb button:hover {
-  background: rgb(37 99 235 / 8%);
+  background: rgb(29 78 216 / 8%);
 }
 
 .folder > summary {
   padding: var(--ui-1) var(--ui-2);
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
   font-size: var(--ui-text-xs);
   font-weight: 600;
   cursor: pointer;
@@ -1049,7 +1049,7 @@ nav > .segmented button {
 .library h3 {
   margin: var(--ui-4) 0 var(--ui-1);
   padding: 0 var(--ui-2);
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
   font-size: var(--ui-text-xs);
   font-weight: 600;
 }
@@ -1078,7 +1078,7 @@ nav .screen > button,
   border-radius: var(--ui-radius);
   background: transparent;
   box-shadow: none;
-  color: var(--ui-slate-900);
+  color: var(--ui-gray-900);
   font-weight: 400;
   text-align: left;
   text-decoration: none;
@@ -1087,7 +1087,7 @@ nav .screen > button,
 nav .screen > button:hover,
 .spec nav button:hover,
 .library li a:hover {
-  background: var(--ui-slate-100);
+  background: var(--ui-gray-100);
 }
 nav .screen > button[aria-pressed='true'],
 .spec nav button[aria-current],
@@ -1113,7 +1113,7 @@ nav .screen > button .badge,
   display: inline-block;
   min-width: 16px;
   margin-left: var(--ui-2);
-  border-radius: 8px;
+  border-radius: 3px;
   background: #16a34a;
   color: #fff;
   line-height: 16px;
@@ -1135,13 +1135,13 @@ nav .screen > button .badge,
   gap: var(--ui-2);
   align-items: center;
   padding: 0 var(--ui-2);
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
   font-size: var(--ui-text-xs);
 }
 .library ul.variants {
   margin-left: var(--ui-3);
   padding-left: var(--ui-1);
-  border-left: 1px solid var(--ui-slate-200);
+  border-left: 1px solid var(--ui-gray-200);
 }
 .stage > p.muted {
   padding: var(--ui-4);
@@ -1156,7 +1156,7 @@ a.button.icon {
   box-shadow: none;
 }
 a.button.icon:hover {
-  background: var(--ui-slate-100);
+  background: var(--ui-gray-100);
 }
 
 /* The form of a new project, set apart like the sections around it. */
@@ -1191,12 +1191,12 @@ a.button.icon:hover {
   .screens > aside:not(.rail) {
     width: auto;
     height: 40vh;
-    border-top: 1px solid var(--ui-slate-200);
+    border-top: 1px solid var(--ui-gray-200);
     border-left: 0;
   }
   .screens > aside.rail {
     padding: 4px var(--ui-3);
-    border-top: 1px solid var(--ui-slate-200);
+    border-top: 1px solid var(--ui-gray-200);
     border-left: 0;
     overflow: visible;
   }
@@ -1248,7 +1248,7 @@ p.typed.folded {
   margin-top: var(--ui-1);
   padding: var(--ui-1) 0 0;
   border: 0;
-  border-top: 1px solid var(--ui-slate-200);
+  border-top: 1px solid var(--ui-gray-200);
   border-radius: 0;
   background: none;
   box-shadow: none;
@@ -1289,8 +1289,8 @@ button.more[aria-expanded='true']::after {
 .overview-live .live {
   row-gap: 0;
   padding: 2px var(--ui-1) 2px var(--ui-3);
-  border: 1px solid var(--ui-slate-300);
-  border-radius: 16px;
+  border: 1px solid var(--ui-gray-300);
+  border-radius: 3px;
   background: var(--ui-white);
   box-shadow: var(--ui-shadow-lg);
 }
@@ -1315,7 +1315,7 @@ button.more[aria-expanded='true']::after {
   min-height: 0;
   /* Not "hidden": focusing a card would scroll what only the map itself moves. */
   overflow: clip;
-  background: var(--ui-slate-100);
+  background: var(--ui-gray-100);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -1347,11 +1347,11 @@ button.more[aria-expanded='true']::after {
   height: 100%;
   overflow: visible;
   pointer-events: none;
-  fill: var(--ui-slate-400);
+  fill: var(--ui-gray-400);
 }
 .overview-edge {
   fill: none;
-  stroke: var(--ui-slate-400);
+  stroke: var(--ui-gray-400);
   stroke-width: 1.5;
 }
 .overview-edge.lit {
@@ -1386,7 +1386,7 @@ button.more[aria-expanded='true']::after {
   position: relative;
   width: max-content;
   margin: 0 0 var(--ui-2);
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
   font-size: var(--ui-text-xs);
 }
 .overview-row {
@@ -1400,7 +1400,7 @@ button.more[aria-expanded='true']::after {
   align-items: flex-start;
   width: 144px;
   min-height: 48px;
-  border: 1px solid var(--ui-slate-300);
+  border: 1px solid var(--ui-gray-300);
   border-radius: var(--ui-radius);
   background: var(--ui-white);
 }
@@ -1421,8 +1421,8 @@ button.more[aria-expanded='true']::after {
 }
 .overview-card.planned {
   border-style: dashed;
-  background: var(--ui-slate-50);
-  color: var(--ui-slate-500);
+  background: var(--ui-gray-50);
+  color: var(--ui-gray-500);
 }
 .overview-card small {
   width: 100%;
@@ -1435,7 +1435,7 @@ button.more[aria-expanded='true']::after {
 }
 .divider {
   flex: none;
-  background: var(--ui-slate-200);
+  background: var(--ui-gray-200);
   cursor: col-resize;
   touch-action: none;
 }
@@ -1475,7 +1475,7 @@ button.more[aria-expanded='true']::after {
   flex-wrap: wrap;
   margin: 0;
   padding: var(--ui-1) var(--ui-2);
-  border-bottom: 1px solid var(--ui-slate-200);
+  border-bottom: 1px solid var(--ui-gray-200);
 }
 .overview-bar .row {
   margin: 0;
@@ -1525,7 +1525,7 @@ button.more[aria-expanded='true']::after {
 }
 .controls section {
   flex: none;
-  border: 1px solid var(--ui-slate-200);
+  border: 1px solid var(--ui-gray-200);
   border-radius: var(--ui-radius-lg);
   background: var(--ui-white);
 }
@@ -1535,7 +1535,7 @@ button.more[aria-expanded='true']::after {
   justify-content: space-between;
   min-height: 40px;
   padding: var(--ui-1) var(--ui-3);
-  border-bottom: 1px solid var(--ui-slate-200);
+  border-bottom: 1px solid var(--ui-gray-200);
 }
 .controls h3 {
   margin: 0;
@@ -1553,11 +1553,11 @@ button.more[aria-expanded='true']::after {
   padding: var(--ui-2) var(--ui-3);
 }
 .controls li + li {
-  border-top: 1px solid var(--ui-slate-100);
+  border-top: 1px solid var(--ui-gray-100);
 }
 .controls p {
   margin: 0;
-  color: var(--ui-slate-500);
+  color: var(--ui-gray-500);
   font-size: var(--ui-text-xs);
 }
 .controls code {
@@ -1567,8 +1567,8 @@ button.more[aria-expanded='true']::after {
   margin-left: var(--ui-2);
   padding: 0 var(--ui-1);
   border-radius: var(--ui-radius);
-  background: var(--ui-slate-100);
-  color: var(--ui-slate-500);
+  background: var(--ui-gray-100);
+  color: var(--ui-gray-500);
   font-size: var(--ui-text-xs);
 }
 .controls li > input:not([type='checkbox']),
@@ -1582,7 +1582,7 @@ button.more[aria-expanded='true']::after {
   gap: 2px;
   padding: 2px;
   border-radius: var(--ui-radius);
-  background: var(--ui-slate-100);
+  background: var(--ui-gray-100);
 }
 .controls .choices button {
   min-height: 28px;
@@ -1591,10 +1591,10 @@ button.more[aria-expanded='true']::after {
   box-shadow: none;
 }
 .controls .choices button[aria-pressed='true'] {
-  border-color: var(--ui-slate-300);
+  border-color: var(--ui-gray-300);
   background: var(--ui-white);
   box-shadow: var(--ui-shadow-sm);
-  color: var(--ui-slate-900);
+  color: var(--ui-gray-900);
 }
 
 /* A checkbox drawn as a switch. */
@@ -1606,8 +1606,8 @@ button.more[aria-expanded='true']::after {
   margin: 0;
   padding: 2px;
   border: 0;
-  border-radius: 10px;
-  background: var(--ui-slate-300);
+  border-radius: 3px;
+  background: var(--ui-gray-300);
 }
 .controls input[role='switch']::before {
   content: '';

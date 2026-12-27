@@ -5,22 +5,22 @@
 :root {
   /* Slate */
   --ui-white: #ffffff;
-  --ui-slate-50: #f8fafc;
-  --ui-slate-100: #f1f5f9;
-  --ui-slate-200: #e2e8f0;
-  --ui-slate-300: #cbd5e1;
-  --ui-slate-400: #94a3b8;
-  --ui-slate-500: #64748b;
-  --ui-slate-700: #334155;
-  --ui-slate-900: #0f172a;
+  --ui-gray-50: #f7f7f6;
+  --ui-gray-100: #efefed;
+  --ui-gray-200: #dededb;
+  --ui-gray-300: #c6c6c2;
+  --ui-gray-400: #9a9a96;
+  --ui-gray-500: #6b6b68;
+  --ui-gray-700: #3a3a38;
+  --ui-gray-900: #18181b;
 
   /* The one accent: violet, as the markers in the preview. */
-  --ui-accent-50: #f5f3ff;
-  --ui-accent-100: #ede9fe;
-  --ui-accent-500: #8b5cf6;
-  --ui-accent-600: #7c3aed;
-  --ui-accent-700: #6d28d9;
-  --ui-accent-800: #5b21b6;
+  --ui-accent-50: #eff6ff;
+  --ui-accent-100: #dbeafe;
+  --ui-accent-500: #3b82f6;
+  --ui-accent-600: #1d4ed8;
+  --ui-accent-700: #1e40af;
+  --ui-accent-800: #1e3a8a;
 
   /* States */
   --ui-red-50: #fef2f2;
@@ -48,13 +48,13 @@
   --ui-font: ui-sans-serif, system-ui, sans-serif;
   --ui-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
-  --ui-radius: 6px;
-  --ui-radius-lg: 8px;
-  --ui-radius-full: 999px;
+  --ui-radius: 2px;
+  --ui-radius-lg: 3px;
+  --ui-radius-full: 3px;
 
-  --ui-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
-  --ui-shadow: 0 1px 3px rgb(15 23 42 / 0.1), 0 1px 2px rgb(15 23 42 / 0.06);
-  --ui-shadow-lg: 0 10px 15px -3px rgb(15 23 42 / 0.1), 0 4px 6px -4px rgb(15 23 42 / 0.1);
+  --ui-shadow-sm: none;
+  --ui-shadow: 0 1px 2px rgb(24 24 27 / 0.08);
+  --ui-shadow-lg: 0 4px 12px rgb(24 24 27 / 0.16);
 
   --ui-transition: background-color 120ms, border-color 120ms, color 120ms, box-shadow 120ms;
 }

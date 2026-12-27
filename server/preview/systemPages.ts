@@ -69,22 +69,22 @@ const escape = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const STYLE = `
-body { margin: 0; padding: 0 24px 24px; background: #fff; color: #0f172a; font: 14px/1.5 system-ui, sans-serif; }
+body { margin: 0; padding: 0 24px 24px; background: #fff; color: #18181b; font: 14px/1.5 system-ui, sans-serif; }
 h2 { font-size: 14px; margin: 20px 0 0; }
 ul { margin: 0; padding: 0; list-style: none; }
-li { display: flex; gap: 24px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
-p { margin: 0; color: #64748b; }
-em { padding: 1px 6px; border-radius: 8px; background: #ede9fe; color: #5b21b6; font-size: 12px; font-style: normal; }
+li { display: flex; gap: 24px; align-items: center; padding: 8px 0; border-bottom: 1px solid #dededb; }
+p { margin: 0; color: #6b6b68; }
+em { padding: 1px 6px; border-radius: 2px; background: #efefed; color: #3a3a38; font-size: 12px; font-style: normal; }
 .specimen { flex: none; width: min(160px, 35%); overflow: hidden; }
 li > div { min-width: 0; overflow-wrap: anywhere; }
 .specimen i { display: block; width: 64px; height: 40px; }
-.color i { width: 100%; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
-.space i { max-width: 100%; height: 16px; background: #8b5cf6; }
-.radius i { height: 48px; border: 2px solid #7c3aed; background: #f5f3ff; }
+.color i { width: 100%; border: 1px solid #c6c6c2; border-radius: 2px; box-sizing: border-box; }
+.space i { max-width: 100%; height: 16px; background: #6b6b68; }
+.radius i { height: 48px; border: 2px solid #18181b; background: #efefed; }
 .shadow { padding: 12px; }
 .shadow i { background: #fff; }
 table { width: 100%; border-collapse: collapse; margin-top: 16px; text-align: left; }
-th, td { padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+th, td { padding: 8px; border-bottom: 1px solid #dededb; text-align: left; }
 .table-scroll { overflow-x: auto; }
 @media (max-width: 420px) {
   li { flex-direction: column; gap: 4px; align-items: flex-start; }

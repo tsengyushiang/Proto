@@ -672,15 +672,15 @@ const bridge = () => {
 const STYLE = `
 [data-map-board] body { min-height: 100vh; box-sizing: border-box; background-image: radial-gradient(circle, rgba(100, 116, 139, 0.35) 1px, transparent 1.5px) !important; background-size: 16px 16px !important; }
 [data-map-hidden] { outline: 2px dashed #94a3b8; outline-offset: 2px; }
-[data-map-hover] { outline: 2px solid #2563eb !important; outline-offset: 1px; box-shadow: inset 0 0 0 100vmax rgba(37, 99, 235, 0.08) !important; cursor: crosshair !important; }
-[data-map-picked] { outline: 3px solid #2563eb !important; outline-offset: 2px; }
-[data-map-selected] { outline: 2px solid #7c3aed !important; outline-offset: 2px; }
-[data-map-action] { outline: 2px dashed #7c3aed !important; outline-offset: 2px; }
+[data-map-hover] { outline: 2px dashed #18181b !important; outline-offset: 1px; box-shadow: 0 0 0 4px #fff, inset 0 0 0 100vmax rgba(24, 24, 27, 0.06) !important; }
+[data-map-picked] { outline: 3px solid #18181b !important; outline-offset: 2px; box-shadow: 0 0 0 7px #fff !important; }
+[data-map-selected] { outline: 2px solid #1d4ed8 !important; outline-offset: 2px; }
+[data-map-action] { outline: 2px dashed #1d4ed8 !important; outline-offset: 2px; }
 [data-map-part] { outline: 2px solid #0f766e !important; outline-offset: -2px; }
-[data-map-part][data-map-action] { outline: 2px dashed #7c3aed !important; outline-offset: 2px; box-shadow: 0 0 0 2px #0f766e !important; }
-.map-note { position: absolute; z-index: 2147483646; max-width: 260px; padding: 6px 10px; border-radius: 8px; background: #5b21b6; color: #fff; font: 13px/1.5 system-ui, sans-serif; white-space: pre-wrap; pointer-events: none; }
+[data-map-part][data-map-action] { outline: 2px dashed #1d4ed8 !important; outline-offset: 2px; box-shadow: 0 0 0 2px #0f766e !important; }
+.map-note { position: absolute; z-index: 2147483646; max-width: 260px; padding: 6px 10px; border-radius: 2px; background: #5b21b6; color: #fff; font: 13px/1.5 system-ui, sans-serif; white-space: pre-wrap; pointer-events: none; }
 .map-marker { position: absolute; z-index: 2147483647; min-width: 20px; padding: 0 4px; border-radius: 10px;
-  background: #7c3aed; color: #fff; font: bold 12px/20px system-ui; text-align: center; pointer-events: none; }
+  background: #1d4ed8; color: #fff; font: bold 12px/20px system-ui; text-align: center; pointer-events: none; }
 .map-comment { pointer-events: auto; cursor: pointer; }
 .map-step { border-radius: 4px; }
 .map-tag { z-index: 2147483645; border-radius: 4px; background: #0f766e; font: 600 11px/16px system-ui; white-space: nowrap; }
