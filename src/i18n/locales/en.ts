@@ -175,7 +175,7 @@ export const en = {
     how: 'How it works',
     connect: '1. Connect your agent (run this once in a terminal)',
     build: '2. Ask it to build screens',
-    buildRequest: 'Open my project in Design MAP and build the screens for my site.',
+    buildRequest: 'Open my project in Proto and build the screens for my site.',
     review: '3. Comment and hand back',
     reviewHint:
       'Press “Annotate”, click a place in the preview, write what should change, then ask your agent to pick up the comments.',
@@ -200,7 +200,7 @@ export const en = {
     copyPrompt: 'Copy comments',
     copyLoop: 'Copy auto-check command',
     loopHint: 'Paste into Claude Code: it looks for submitted comments every 5 minutes while it is open',
-    loop: '/loop 5m Use the design-map MCP get_prompt on project "{{project}}" and do every submitted comment',
+    loop: '/loop 5m Use the proto MCP get_prompt on project "{{project}}" and do every submitted comment',
     copied: 'Copied',
     prompt: 'Text to copy',
   },

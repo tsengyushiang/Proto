@@ -5,7 +5,7 @@ import { Steps } from '../start/Steps.tsx'
 /** The next steps, for a project nobody has worked on yet. */
 export function FirstHint({ project }: { project: string }) {
   const { t } = useTranslation()
-  const key = `design-map.hint.${project}`
+  const key = `proto.hint.${project}`
   const [hidden, setHidden] = useState(() => localStorage.getItem(key) !== null)
   if (hidden) return null
 

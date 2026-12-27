@@ -23,12 +23,12 @@ export function ImportForm({ act }: { act: Act }) {
       <input
         id={id}
         type="file"
-        accept=".designmap"
+        accept=".protoproj"
         onChange={(e) => {
           const chosen = e.target.files?.[0] ?? null
           setFile(chosen)
           // A browser numbers a file saved twice.
-          setName(chosen?.name.replace(/( \(\d+\))?\.designmap$/i, '') ?? '')
+          setName(chosen?.name.replace(/( \(\d+\))?\.protoproj$/i, '') ?? '')
         }}
       />
       {file && (

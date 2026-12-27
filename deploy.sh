@@ -10,7 +10,7 @@ tar czf .source.tgz package.json package-lock.json tsconfig.json vite.config.ts 
 trap 'rm -f .source.tgz' EXIT
 # Not "apply": it keeps a copy of what it applied in an annotation, which the source has outgrown.
 source="create configmap source --from-file=source.tgz=.source.tgz"
-$k -n design-map $source --dry-run=client -o yaml | $k -n design-map replace -f - ||
-  $k -n design-map $source
-$k -n design-map rollout restart deploy/design-map
-$k -n design-map rollout status deploy/design-map --timeout=300s
+$k -n proto $source --dry-run=client -o yaml | $k -n proto replace -f - ||
+  $k -n proto $source
+$k -n proto rollout restart deploy/proto
+$k -n proto rollout status deploy/proto --timeout=300s

@@ -103,7 +103,7 @@ So that a project can be picked up again, by the same person or someone else.
   ends a part, not the message: the record and its turn stay. Of each part the latest 300 calls are kept; the files of a
   record are all kept.
 - So that work is not lost with the platform, the answer to `report_done` for a project asks the
-  agent to save its export (`.designmap`) in `design-map-backups/` of the directory it was started in, when
+  agent to save its export (`.protoproj`) in `proto-backups/` of the directory it was started in, when
   the piece changed the project. The platform does not write there, and an agent that cannot run
   commands saves nothing. Importing the file brings the project back.
 - A short answer ("好") says nothing alone, so `prompt` also goes with `replyingTo`: what the agent
@@ -145,7 +145,7 @@ So that a project can be picked up again, by the same person or someone else.
   comments until a page is picked in the list. The tab opens on the first page.
 - In the app (專案規格 tab) people do not edit them: the list of pages on the left, the page on the
   right, where its links work, and comments on a page or a part of it, made the same way as on
-  screens. The download holds the same files, readable without MAP.
+  screens. The download holds the same files, readable without Proto.
 - A page may link to a screen that is not made yet. That is no broken link: the list marks the page
   未製作 until the screen exists. Whether to write the specification first is up to the user.
 - The design system's rules for pages (styles, terminology) do not apply to them, except that words
@@ -233,7 +233,7 @@ checked and downloaded with that copy, so a change to the system touches no proj
 ## V1
 
 ### Project
-- Create a new project or open one made by MAP. In the Kubernetes deployment a project is a named
+- Create a new project or open one made by Proto. In the Kubernetes deployment a project is a named
   folder in the data volume. The layout is in [review.md](review.md#output-format).
 - A new project has `index.html`, one feature, `spec/index.html`, the design system, and a `README.md` with rules for
   agents. The layout is in [review.md](review.md#output-format).
@@ -317,7 +317,7 @@ and writes, on the cards the picked screen leads to, the letters of its steps. A
   language, only in the zip; importing a downloaded folder leaves them out. A README someone wrote
   is kept, and a project's own `steps.html` keeps its name: the added page is then
   `interaction-steps.html`. `map.json` is listed only when there is one.
-- Beside Share, "Export the whole project" saves one `.designmap` file that can be imported again, with
+- Beside Share, "Export the whole project" saves one `.protoproj` file that can be imported again, with
   or without messages and statistics ([review.md](review.md#export-and-import)).
 - No drag-and-drop canvas: screens are built by agents.
 

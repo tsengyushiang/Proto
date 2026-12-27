@@ -203,7 +203,7 @@ export function carryIds(before: string, after: string): string {
   return applyEdits(after, edits)
 }
 
-/** What an element itself looks like, ignoring MAP attributes and its children. */
+/** What an element itself looks like, ignoring Proto attributes and its children. */
 export function signature(el: Element): string {
   const attrs = el.attrs
     .filter((a) => !a.name.startsWith('data-map-'))

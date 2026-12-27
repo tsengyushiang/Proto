@@ -12,7 +12,7 @@ type Props = Omit<Parameters<typeof Activity>[0], 'end' | 'children'> & {
   hint?: ReactNode
 }
 
-const KEY = 'design-map.panel'
+const KEY = 'proto.panel'
 
 /** The newest thing an agent did that was in sight, per project and for the design system. */
 const seen = new Map<string, string>()

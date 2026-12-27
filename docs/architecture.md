@@ -54,7 +54,7 @@ synced.
 | `seen` | Refuses a write over a change the agent has not read |
 | `kit` | What an agent needs to start writing |
 | `snapshot` | What a call changed, and page revisions |
-| `archive` | The `.designmap` file |
+| `archive` | The `.protoproj` file |
 | `delivery` | The download for developers; takes its words from `src/i18n/locales` |
 | `migrate` | Moves projects and systems of earlier releases to feature and component folders |
 
@@ -70,7 +70,7 @@ Plain files, no database. `DATA_DIR` holds one folder per project (with its reco
 
 No earlier states are kept. `services/snapshot.ts` compares the files before and after a call, to
 record what it changed. `services/delivery.ts` zips a project for download and
-`services/archive.ts` writes and reads the `.designmap` file that holds a whole project.
+`services/archive.ts` writes and reads the `.protoproj` file that holds a whole project.
 
 ## Speed
 
@@ -122,7 +122,7 @@ Read in `server/config.ts` from the environment:
 |---|---|---|
 | `PORT` | Port listened on | 4310 |
 | `HOST` | Address listened on | `127.0.0.1` |
-| `DATA_DIR` | Folder of projects and the design system | none: projects in `~/.design-map/projects`, the system in `~/.design-map/system` |
+| `DATA_DIR` | Folder of projects and the design system | none: projects in `~/.proto/projects`, the system in `~/.proto/system` |
 | `ALLOWED_HOSTS` | Host names answered to, separated by commas | `127.0.0.1:<PORT>,localhost:<PORT>` |
 | `SEED_PROJECT` | The project whose design wins when the system is first made | none |
 

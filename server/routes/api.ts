@@ -53,7 +53,7 @@ apiRouter.get('/download', (req, res) => {
 apiRouter.get('/export', (req, res) => {
   scoped(req.query.project, () => {
     const archive = Buffer.from(exportProject(current(), { records: req.query.records !== '0' }))
-    res.attachment(`${path.basename(current())}.designmap`)
+    res.attachment(`${path.basename(current())}.protoproj`)
     res.type('application/octet-stream').send(archive)
   })
 })

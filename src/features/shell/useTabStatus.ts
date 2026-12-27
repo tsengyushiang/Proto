@@ -6,7 +6,7 @@ const DOT = encodeURIComponent('<circle cx="23" cy="23" r="8.5" fill="#22c55e" s
 /** Names the browser tab and marks it while an agent works, to be seen from other windows. */
 export function useTabStatus(focus: string | undefined, busy: boolean) {
   useEffect(() => {
-    const name = focus ? `${focus} · Design MAP` : 'Design MAP'
+    const name = focus ? `${focus} · Proto` : 'Proto'
     document.title = busy ? `● ${name}` : name
   }, [focus, busy])
 

@@ -1,6 +1,6 @@
 # Agent protocol
 
-How an agent and Design MAP work together over MCP. The platform **sees only tool calls**: not what
+How an agent and Proto work together over MCP. The platform **sees only tool calls**: not what
 the agent thinks, nor when it is done. Most rules below exist so that the agent says it.
 
 This is the overview. The full behaviour is in [design.md](../design.md#context), the code layout in
@@ -13,7 +13,7 @@ sequenceDiagram
     autonumber
     participant U as User
     participant A as Agent
-    participant P as Design MAP (MCP)
+    participant P as Proto (MCP)
     participant D as User's computer
 
     U->>A: "Make the search and activity screens"
@@ -27,7 +27,7 @@ sequenceDiagram
     P-->>A: result + warnings (to be fixed)
     A->>P: report_done(turn, summary, more: true)
     P-->>A: asks to save a copy
-    A->>D: curl the .designmap export
+    A->>D: curl the .protoproj export
 
     A->>P: create_screen(turn, name: "activity")
     P-->>A: result + notice: the user added 1 comment
@@ -36,7 +36,7 @@ sequenceDiagram
 
     A->>P: report_done(turn, summary)
     P-->>A: asks to save a copy
-    A->>D: curl the .designmap export
+    A->>D: curl the .protoproj export
     A->>U: Done
 ```
 
@@ -130,10 +130,10 @@ An agent that makes no call hears of nothing.
 ### 6. Copies
 
 The answer to `report_done` for a project asks the agent to save the export under **the directory it
-was started in**, in `design-map-backups/`:
+was started in**, in `proto-backups/`:
 
 ```sh
-curl -sf --create-dirs -o "design-map-backups/threads-20261226-2230.designmap" \
+curl -sf --create-dirs -o "proto-backups/threads-20261226-2230.protoproj" \
   "http://localhost/api/export?project=threads"
 ```
 

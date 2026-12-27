@@ -1,8 +1,8 @@
-# Design MAP
+# Proto
 
 Mark up working HTML designs, align with your design system, and generate prompts for AI agents.
 
-**MAP = Mark, Align, Prompt**
+**Proto**: agents build screens you can use and comment on.
 
 ## Overview
 
@@ -29,7 +29,7 @@ export a project to keep a copy. See [design.md](design.md#design-system).
 - **No code required.** People work from the preview and ask in comments; agents change the screens.
   There is no code view, only a download button.
 - **Deliverable output.** Static HTML, CSS and JavaScript, one folder per feature. The downloaded
-  project works when double-clicked, without Design MAP. `map.json` only records the steps of the
+  project works when double-clicked, without Proto. `map.json` only records the steps of the
   usage guide.
 - **Files, no database.**
 - **Two languages.** English and Traditional Chinese.
@@ -44,16 +44,16 @@ cluster. There is no login, so use it only on a trusted network.
 Connect an agent (Claude Code):
 
 ```
-claude mcp add --transport http design-map http://localhost/mcp
+claude mcp add --transport http proto http://localhost/mcp
 ```
 
 A new project's start page shows the same command and a first request to copy, in three steps.
 
 ## Develop
 
-`sh scripts/check.sh` formats, lints, type-checks and tests inside a pod. It needs the `design-map`
+`sh scripts/check.sh` formats, lints, type-checks and tests inside a pod. It needs the `proto`
 namespace, so deploy first, and it leaves the pod `dev` for the next run
-(`kubectl -n design-map delete pod dev` removes it).
+(`kubectl -n proto delete pod dev` removes it).
 
 ## Docs
 

@@ -435,7 +435,7 @@ const bridge = () => {
   }
   let marked: Marker[] = []
   const opens = new WeakMap<Element, Marker>()
-  /** The clickable mark under an event, which is MAP's and not the page's. */
+  /** The clickable mark under an event, which is Proto's and not the page's. */
   const numbered = (event: Event) => (event.target as Element).closest?.('.map-comment')
   const badges = (markers: Marker[]) => {
     marked = markers

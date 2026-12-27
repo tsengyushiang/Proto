@@ -381,8 +381,8 @@ Specification
 
 /** Around the rules in a project's README: between them the platform keeps the rules current. */
 export const RULES_MARK = {
-  begin: '<!-- design-map: rules, kept current by the platform; what the project adds goes after the end mark -->',
-  end: '<!-- design-map: end of rules -->',
+  begin: '<!-- proto: rules, kept current by the platform; what the project adds goes after the end mark -->',
+  end: '<!-- proto: end of rules -->',
 }
 export const agentReadme = `# Rules for agents\n\n${RULES_MARK.begin}\n${RULES}\n${RULES_MARK.end}\n`
 

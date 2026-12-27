@@ -108,7 +108,7 @@ export function bindings(el: Element): Binding[] {
 
 const wrong = (detail: string) => new AppError('invalidInput', { detail })
 
-/** Attributes a parameter may not change: MAP keeps them, and they would let in code or styles. */
+/** Attributes a parameter may not change: Proto keeps them, and they would let in code or styles. */
 const KEPT = /^(class|style|on.*|data-map-.*|data-param-.*)$/
 
 const allNested = (el: Element): Element[] => nestedIn(el).flatMap((inner) => [inner, ...allNested(inner)])

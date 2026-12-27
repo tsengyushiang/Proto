@@ -11,7 +11,7 @@ import { createProject } from './project.ts'
 import { normalizeSystem } from './system.ts'
 
 /**
- * A whole project as one file, to keep or to move to another MAP: unlike the download for
+ * A whole project as one file, to keep or to move to another Proto: unlike the download for
  * delivery it also holds the steps, the comments and what was asked of agents, in `.map/`. The
  * comments on the design system go along, with the components they are on.
  */
@@ -24,7 +24,7 @@ const MAX_BYTES = 500 * 1024 * 1024
 /** What was asked of agents and what they called: the statistics and the history. */
 const RECORDS = ['prompts.json', 'failures.json']
 
-/** What the project file holds of the design system, which every project of a MAP shares. */
+/** What the project file holds of the design system, which every project of a Proto shares. */
 interface Shared {
   comments: Comment[]
   /** The files of the components commented on, for a system that lacks them. */

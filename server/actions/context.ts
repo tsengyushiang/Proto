@@ -24,7 +24,7 @@ function saveCopy() {
   if (!isOpen()) return null
   const name = path.basename(current())
   const url = `http://${config.allowedHosts[0]}/api/export?project=${encodeURIComponent(name)}`
-  return `If this piece of work changed the project and you can run commands, save a copy of it on the user's computer now, under the directory you were started in (not one you changed to since): curl -sf --create-dirs -o "design-map-backups/${name}-<date and time>.designmap" "${url}". Keep the earlier copies. If it fails, say so to the user.`
+  return `If this piece of work changed the project and you can run commands, save a copy of it on the user's computer now, under the directory you were started in (not one you changed to since): curl -sf --create-dirs -o "proto-backups/${name}-<date and time>.protoproj" "${url}". Keep the earlier copies. If it fails, say so to the user.`
 }
 
 /** Up to this many pages of the specification are all listed. */

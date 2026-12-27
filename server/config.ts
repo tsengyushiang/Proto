@@ -2,7 +2,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 const port = Number(process.env.PORT ?? 4310)
-const dataDir = process.env.DATA_DIR ?? path.join(os.homedir(), '.design-map', 'projects')
+const dataDir = process.env.DATA_DIR ?? path.join(os.homedir(), '.proto', 'projects')
 
 /** Every environment setting is read here and nowhere else. */
 export const config = {
@@ -12,7 +12,7 @@ export const config = {
   /** Projects are named folders inside it. */
   dataDir,
   /** The design system shared by all projects. Hidden, so it is never taken for a project. */
-  systemDir: process.env.DATA_DIR ? path.join(dataDir, '.system') : path.join(os.homedir(), '.design-map', 'system'),
+  systemDir: process.env.DATA_DIR ? path.join(dataDir, '.system') : path.join(os.homedir(), '.proto', 'system'),
   /** The project whose design wins when the system is first put together. */
   seedProject: process.env.SEED_PROJECT ?? '',
   distDir: path.resolve(import.meta.dirname, '../dist'),

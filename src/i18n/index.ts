@@ -4,7 +4,7 @@ import { en } from './locales/en.ts'
 import { zhHant } from './locales/zh-Hant.ts'
 
 export const LANGUAGES = { en: 'English', 'zh-Hant': '繁體中文' }
-const STORAGE_KEY = 'design-map.language'
+const STORAGE_KEY = 'proto.language'
 
 const stored = localStorage.getItem(STORAGE_KEY)
 const preferred = stored ?? (navigator.language.startsWith('zh') ? 'zh-Hant' : 'en')

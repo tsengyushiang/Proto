@@ -1,13 +1,13 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: design-map
+  name: proto
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: data
-  namespace: design-map
+  namespace: proto
 spec:
   accessModes: [ReadWriteOnce]
   resources:
@@ -17,19 +17,19 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: design-map
-  namespace: design-map
+  name: proto
+  namespace: proto
 spec:
   replicas: 1
   strategy:
     type: Recreate
   selector:
     matchLabels:
-      app: design-map
+      app: proto
   template:
     metadata:
       labels:
-        app: design-map
+        app: proto
     spec:
       securityContext:
         runAsUser: 1000
@@ -93,11 +93,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: design-map
-  namespace: design-map
+  name: proto
+  namespace: proto
 spec:
   selector:
-    app: design-map
+    app: proto
   ports:
     - port: 80
       targetPort: 4310
@@ -105,8 +105,8 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: design-map
-  namespace: design-map
+  name: proto
+  namespace: proto
   annotations:
     # An import carries a whole project in one request.
     nginx.ingress.kubernetes.io/proxy-body-size: 200m
@@ -121,6 +121,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: design-map
+                name: proto
                 port:
                   number: 80

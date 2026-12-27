@@ -4,7 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 export MSYS_NO_PATHCONV=1
-k="kubectl --context docker-desktop -n design-map"
+k="kubectl --context docker-desktop -n proto"
 files="package.json tsconfig.json vite.config.ts eslint.config.js .prettierrc .prettierignore index.html shared server src tests"
 [ -f package-lock.json ] && files="$files package-lock.json"
 

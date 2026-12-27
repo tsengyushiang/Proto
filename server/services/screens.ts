@@ -53,7 +53,7 @@ export function syncScreens(root: string, system: string) {
   ensureIds(root)
 }
 
-const GENERATOR = '<meta name="generator" content="design-map-index">'
+const GENERATOR = '<meta name="generator" content="proto-index">'
 
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
 

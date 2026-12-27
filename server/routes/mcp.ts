@@ -10,7 +10,7 @@ import { announce } from '../services/comments.ts'
 import { turnOf } from '../services/turns.ts'
 import { RULES } from '../services/templates.ts'
 
-const INSTRUCTIONS = `Design MAP: screens people can use and comment on. Projects are static HTML with real CSS and
+const INSTRUCTIONS = `Proto: screens people can use and comment on. When the user says Proto, this platform is meant. Projects are static HTML with real CSS and
 JavaScript.
 
 Every tool takes these besides its own arguments.
@@ -109,7 +109,7 @@ export function handleMcp({ id, method, params }: Message): object | null {
     return reply({
       protocolVersion: params?.protocolVersion ?? '2025-06-18',
       capabilities: { tools: { listChanged: true } },
-      serverInfo: { name: 'design-map', version: '1.0.0' },
+      serverInfo: { name: 'proto', version: '1.0.0' },
       instructions: INSTRUCTIONS,
     })
   }

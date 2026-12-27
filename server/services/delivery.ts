@@ -17,8 +17,8 @@ import { ownComponents } from './system.ts'
  * a README for them in place of the rules for agents. The project itself is not changed.
  */
 
-const GENERATOR = '<meta name="generator" content="design-map-steps">'
-const README_MARK = '<!-- design-map: download -->'
+const GENERATOR = '<meta name="generator" content="proto-steps">'
+const README_MARK = '<!-- proto: download -->'
 
 /** A file the download made up: an import of a downloaded folder leaves it out. */
 export const madeForDownload = (file: string, content: string) =>
