@@ -10,12 +10,8 @@ export function useComponentMarks() {
       return component.copies
         .filter((copy) => copy.screen === screen && copy.id)
         .map((copy) => {
-          const variant =
-            copy.variant && copy.variant !== 'default'
-              ? (component.variants.find((v) => v.id === copy.variant)?.title ?? copy.variant)
-              : ''
-          const label = [component.name, variant].filter(Boolean).join(' · ')
-          return { id: copy.id, label, tip: `${label}\n${from}` }
+          const given = Object.entries(copy.props ?? {}).map(([name, value]) => `${name}: ${value}`)
+          return { id: copy.id, label: component.name, tip: [component.name, from, ...given].join('\n') }
         })
     })
 }

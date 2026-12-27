@@ -9,7 +9,7 @@ Mark up working HTML designs, align with your design system, and generate prompt
 | Area | Purpose |
 |---|---|
 | **Projects** (專案) | Overview (every screen and where its links lead), Screens (use them, mark what can be done, comment), Design (the tokens, terminology and components the project has, with how often it uses each component), Spec (the specification, to be read) and Statistics (tool calls over time, and which tools were called and files changed most). Screens also shows what agents are doing, and every message typed to them with the pages it changed. |
-| **Design system** (設計規範) | Tokens, Terminology, Components (one variant at a time); projects take a copy. |
+| **Design system** (設計規範) | Tokens, Terminology, Components (with their parameters); projects take a copy. |
 
 ```
 Draft → Mark → Align → Prompt / MCP → Change (by agent) → Mark again

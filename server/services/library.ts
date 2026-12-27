@@ -6,7 +6,6 @@ import { replaceExact, type Edit } from '../lib/edits.ts'
 import { writeAtomic } from '../lib/files.ts'
 import type { Problem } from '../../shared/types.ts'
 import { broken, componentProblems, holding, messages, references, templateKeys } from './check.ts'
-import { assertFollowsSystem } from './compliance.ts'
 import { assertNoNewRootTokens } from './tokens.ts'
 import { deleteComment, listComments } from './comments.ts'
 import {
@@ -17,14 +16,14 @@ import {
   componentNames,
   copiesIn,
   insertCopy,
-  isMarkup,
   listComponents,
   parsePage,
   readPart,
+  setProps,
   takeElement,
   writeComponent,
+  type Copy,
   type Parts,
-  type Place,
 } from './components.ts'
 import { readScreen, screenFile, screenNames, screenPath, syncScreens } from './screens.ts'
 import { allElements, attr } from '../lib/html.ts'
@@ -96,10 +95,8 @@ export function createComponent(input: Parts & { name: string; screen?: string; 
 /** Keys for a component written before there were any, so that the change can follow them. */
 function addMissingKeys(dir: string, name: string) {
   const page = readPart(dir, name, 'html')
-  const next = parsePage(page, name).variants.reduce(
-    (html, v) => html.replace(v.template, () => addKeys(v.template)),
-    page,
-  )
+  const { template } = parsePage(page, name)
+  const next = page.replace(template, () => addKeys(template))
   if (next !== page) writeAtomic(path.join(dir, componentFile(dir, name, 'html')), next)
 }
 
@@ -147,11 +144,10 @@ export function updateComponent(name: string, input: Parts & { edits?: (Edit & {
     // What steps and comments on the screens point at now, to tell which of it the change removes.
     const all = references(root)
     const held = holding(root, all)
-    const previous = new Map([[name, readPart(root, name, 'html')]])
     const problems = rewrite(root, name, parts, (change) => {
       change(root)
       normalizeSystem(root)
-      syncScreens(root, root, previous)
+      syncScreens(root, root)
     })
     problems.push(...broken(root, held))
     // Only marked copies were written again.
@@ -168,23 +164,12 @@ export function updateComponent(name: string, input: Parts & { edits?: (Edit & {
   return { name, scope: 'system', warnings: [...messages(problems), ...next] }
 }
 
-export function insertComponent(
-  name: string,
-  screen: string,
-  {
-    variant,
-    words,
-    attributes,
-    ...place
-  }: Place & { variant?: string; words?: Record<string, string>; attributes?: Record<string, string> } = {},
-) {
+export function insertComponent(name: string, screen: string, copy: Copy = {}) {
   const root = current()
   if (!componentNames(root).includes(name)) throw new AppError('componentNotFound', {}, 404)
-  // HTML among the words follows the same rules as a screen.
-  for (const word of Object.values(words ?? {}).filter(isMarkup)) assertFollowsSystem(root, word)
   const known = new Set(allElements(readScreen(root, screen)).flatMap((el) => attr(el, 'data-map-id') ?? []))
-  const copy = insertCopy(readScreen(root, screen), root, name, variant, words, place, attributes)
-  writeAtomic(screenFile(root, screen), copy.page)
+  const made = insertCopy(readScreen(root, screen), root, name, copy)
+  writeAtomic(screenFile(root, screen), made.page)
   syncScreens(root, root)
   // What was added, so that it can be named without reading the page again.
   const elements = allElements(readScreen(root, screen)).flatMap((el) => {
@@ -192,7 +177,23 @@ export function insertComponent(
     const key = attr(el, 'data-map-key')
     return elementId && key && !known.has(elementId) ? [{ elementId, key }] : []
   })
-  return { name, screen, ...(copy.id && { id: copy.id }), elements }
+  // Where more components can be put into this one.
+  const slots = Object.fromEntries(
+    allElements(readScreen(root, screen)).flatMap((el) => {
+      const slot = attr(el, 'data-param-slot')
+      const elementId = attr(el, 'data-map-id')
+      return slot && elementId && !known.has(elementId) ? [[slot, elementId]] : []
+    }),
+  )
+  return { name, screen, ...(made.id && { id: made.id }), elements, ...(Object.keys(slots).length && { slots }) }
+}
+
+export function setComponentProps(screen: string, element: string, props: Record<string, unknown>) {
+  const root = current()
+  const changed = setProps(readScreen(root, screen), root, element, props)
+  writeAtomic(screenFile(root, screen), changed.page)
+  syncScreens(root, root)
+  return { name: changed.name, screen, element }
 }
 
 /**

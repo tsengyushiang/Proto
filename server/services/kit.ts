@@ -9,11 +9,11 @@ export function startingKit(root: string) {
   const own = new Set(ownComponents(root))
   return {
     tokens: Object.fromEntries(readTokens(root).map((t) => [t.name, t.value])),
-    components: listComponents(root, root).map(({ name, classes, variants }) => ({
+    components: listComponents(root, root).map(({ name, classes, params }) => ({
       name,
       from: own.has(name) ? 'project' : 'system',
       classes,
-      variants: variants.map((v) => v.id),
+      params: Object.keys(params),
     })),
     terminology: readTerminology(root),
     files: listFiles(root).filter((file) => !isSystemFile(file)),

@@ -15,15 +15,15 @@ import {
 import { addKeys, componentFile, componentNames, render, type Parts } from './components.ts'
 import { writeMap } from './map.ts'
 import {
+  builtInComponents,
   demoPage,
   linkStyles,
   modalScript,
   modalStyles,
-  modalVariants,
   projectFiles,
-  type DemoVariant,
+  type Demo,
 } from './templates.ts'
-import type { Comment, Interaction } from '../../shared/types.ts'
+import type { Comment, Interaction, Params } from '../../shared/types.ts'
 
 /**
  * Projects and design systems made by earlier releases had one style sheet, components as
@@ -62,40 +62,33 @@ function componentOf(name: string, all: Set<string>): string {
     .replace(/^-|-$/g, '')
 }
 
-/** What the built-in components look like. Others are shown as a box with their class. */
-const SHAPES: Record<string, string> = {
-  button: '<button class="button" type="button" data-map-key="button" data-map-prop="label">Button</button>',
-  tab: '<button class="button tab" type="button" aria-selected="true" data-map-key="tab" data-map-prop="label">Tab</button>',
-  field:
-    '<label class="field"><span data-map-prop="label">Name</span> <input class="input" type="text" data-map-key="input"></label>',
-  card: '<section class="card" data-map-prop="content"><p>Content</p></section>',
-  table:
-    '<table class="table" data-map-prop="rows"><tr><th>Name</th><th>Email</th></tr><tr data-map-item="alex"><td>Alex</td><td>alex@example.com</td></tr></table>',
-}
+type Shape = Omit<Demo, 'stateKeys'> & { stateKeys?: Record<string, string> }
 
-function variantsOf(name: string, css: string): DemoVariant[] {
-  const shape = SHAPES[name] ?? `<div class="${name}" data-map-prop="content">${name}</div>`
+/** A component that is not built in: a box with its class, or the element it was. */
+function shapeOf(name: string, css: string, template?: string): Shape {
+  const params: Params = {}
+  if (!template && builtInComponents[name]) return builtInComponents[name]
   const modifiers = [...new Set([...css.matchAll(new RegExp(`\\.${name}-([\\w-]+)`, 'g'))].map((m) => m[1]))]
-  return [
-    { id: 'default', title: 'Default', template: shape, extra: [] },
-    ...modifiers.map((m) => ({
-      id: m,
-      title: m[0].toUpperCase() + m.slice(1),
-      template: shape.replace(/class="([^"]*)"/, `class="$1 ${name}-${m}"`),
-      extra: [],
-    })),
-  ]
+  const box = template ?? `<div class="${name}" data-param-slot="content">${name}</div>`
+  if (!template) params.content = { type: 'slot' }
+  if (modifiers.length) params.kind = { type: 'option', options: ['default', ...modifiers] }
+  return {
+    description: '',
+    declaration: {
+      params,
+      events: {},
+    },
+    template: modifiers.length ? box.replace(/^<[\w-]+/, `$& data-param-class="kind:${name}-*"`) : box,
+    extra: [],
+  }
 }
 
 /** Creates a component that the system does not have yet. */
-export function addComponent(system: string, name: string, variants: DemoVariant[], parts: Parts) {
+export function addComponent(system: string, name: string, shape: Shape, parts: Parts) {
   const file = (e: 'html' | 'css' | 'js') => path.join(system, componentFile(system, name, e))
   if (fs.existsSync(file('html'))) return
-  const description = parts.description ?? ''
-  writeAtomic(
-    file('html'),
-    demoPage(name, { description, stateKeys: name === 'modal' ? { open: 'open' } : {}, variants }),
-  )
+  const description = parts.description ?? shape.description
+  writeAtomic(file('html'), demoPage(name, { ...shape, description, stateKeys: shape.stateKeys ?? {} }))
   if (parts.css) writeAtomic(file('css'), parts.css)
   if (parts.js) writeAtomic(file('js'), parts.js)
 }
@@ -115,7 +108,7 @@ export function splitStyles(system: string, css: string) {
   writeAtomic(path.join(system, BASE), `${base.join('\n\n')}\n`)
   for (const [name, own] of groups) {
     const styles = `${own.join('\n\n')}\n`
-    addComponent(system, name, variantsOf(name, styles), { css: styles })
+    addComponent(system, name, shapeOf(name, styles), { css: styles })
   }
 }
 
@@ -144,7 +137,7 @@ export function migrateSystem(system: string): boolean {
   for (const file of flat) {
     const name = path.basename(file, '.html')
     const template = addKeys(fs.readFileSync(path.join(system, file), 'utf8').trim())
-    addComponent(system, name, [{ id: 'default', title: 'Default', template, extra: [] }], {})
+    addComponent(system, name, shapeOf(name, '', template), {})
     fs.rmSync(path.join(system, file))
     changed = true
   }
@@ -162,8 +155,7 @@ export function migrateSystem(system: string): boolean {
     changed = true
   }
   if (!componentNames(system).includes('modal')) {
-    addComponent(system, 'modal', modalVariants, {
-      description: 'A dialog over the page. Every modal uses it.',
+    addComponent(system, 'modal', builtInComponents.modal, {
       css: modalStyles,
       js: modalScript,
     })
@@ -251,10 +243,11 @@ function modalFrom(screen: string, source: string, id: string): string {
     )
   const title = heading ? inner(source, heading) : screen
   const close = `<button class="button button-secondary" type="button" data-close data-map-key="close">Close</button>`
-  const filled = `<div><h2 data-map-prop="title">${title}</h2><div data-map-prop="body">${body}</div><div data-map-prop="actions">${close}</div></div>`
+  const filled = `<div><div data-param-slot="body">${body}</div><div data-param-slot="actions">${close}</div></div>`
   return render(
-    modalVariants[0].template,
+    builtInComponents.modal,
     { name: 'modal', version: 0 },
+    { title },
     { source: filled, el: fragmentRoot(filled) },
   ).replace('id="example-modal"', `id="${id}"`)
 }

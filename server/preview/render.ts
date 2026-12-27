@@ -121,10 +121,10 @@ const bridge = () => {
   const locate = (el: Element): { at: At; el: Element } | null => {
     const unique = (node: Element) =>
       document.querySelectorAll(`[data-map-id=${quoted(node.getAttribute('data-map-id')!)}]`).length === 1
-    // A component's page is read by its variant: the elements in it have no IDs of their own.
-    const variant = el.closest('section[data-variant]')
-    let anchor = variant ?? el.closest('[data-map-id]')
-    while (anchor && !variant && !unique(anchor)) anchor = anchor.parentElement?.closest('[data-map-id]') ?? null
+    // A component's page is read by its demo: the elements in it have no IDs of their own.
+    const demo = el.closest('section[data-demo]')
+    let anchor = demo ?? el.closest('[data-map-id]')
+    while (anchor && !demo && !unique(anchor)) anchor = anchor.parentElement?.closest('[data-map-id]') ?? null
     if (!anchor) return null
     const id = anchor.getAttribute('data-map-id')!
     if (anchor === el) return { at: { id }, el }
@@ -365,7 +365,11 @@ const bridge = () => {
     const typing = (event.target as Element).closest?.('input, textarea, select, [contenteditable]')
     if (annotating() && ['Enter', ' ', 'Escape'].includes(key)) stop(event)
     if (event.type !== 'keydown' || ctrlKey || metaKey) return
-    if (key === 'F2' || key === 'Escape' || !typing) send({ type: 'key', key })
+    // A choice keeps the focus after it is made, and nothing is typed in it: F freezes there too,
+    // without picking the option that begins with it.
+    const choosing = typing?.tagName === 'SELECT' && key.toLowerCase() === 'f'
+    if (choosing) event.preventDefault()
+    if (key === 'F2' || key === 'Escape' || !typing || choosing) send({ type: 'key', key })
   })
 
   // While annotating, the element under the pointer is framed: a click then takes it.
@@ -656,14 +660,9 @@ const bridge = () => {
   addEventListener('DOMContentLoaded', () => {
     // Once, after the scripts of the project have run: the page can be used from there.
     if (state) settled = enter(state)
-    // A component's demo page shows one variant, which is what elements in it are found by.
-    const variant = query.get('variant')
     // Dots behind a component tell it apart from the page it happens to be on.
-    if (variant) document.documentElement.setAttribute('data-map-board', '')
-    for (const section of document.querySelectorAll<HTMLElement>('section[data-variant]')) {
-      section.setAttribute('data-map-id', `v-${section.dataset.variant}`)
-      if (variant && section.dataset.variant !== variant) section.style.display = 'none'
-    }
+    if (query.has('demo')) document.documentElement.setAttribute('data-map-board', '')
+    for (const section of document.querySelectorAll('section[data-demo]')) section.setAttribute('data-map-id', 'demo')
     const match = /features\/([^/]+)\/\1\.html$/.exec(location.pathname)
     const page = decodeURIComponent(location.pathname.replace(/^\/preview\/(~p\/[^/]+\/)?/, ''))
     send({ type: 'ready', screen: match ? decodeURIComponent(match[1]) : '', page })

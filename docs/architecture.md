@@ -34,7 +34,8 @@ synced.
 
 | Service | What it does |
 |---|---|
-| `components` | Demo pages and variants; writes copies on pages, matched by `data-map-key` |
+| `components` | Demo pages; makes copies on pages from component and values, matched by `data-map-key` |
+| `params` | What a component takes, how its element shows it, and the checking of values |
 | `library` | What agents do with components, with their warnings |
 | `pages` | Adds the links a page needs to shared files |
 | `screens` | Feature folders and `index.html` |

@@ -42,7 +42,6 @@ const messages = {
   componentExists: 'That component already exists',
   componentOneRoot: 'A component variant must have exactly one root element',
   wholePage: 'The whole page cannot be a component',
-  wordsDrop: 'words.{{name}} would remove {{lost}}. Write the value as HTML that keeps it. Nothing was inserted',
   noPlaceForComponent: 'The screen has no place for a component',
   yaml: 'YAML error: {{detail}}',
   termsNotMap: 'Terminology must be a YAML map',
@@ -69,7 +68,9 @@ const messages = {
   screenAvoidedWord: 'The terminology says to avoid "{{word}}". Use "{{use}}"',
   avoidedWord: '{{file}}: the terminology says to avoid "{{word}}". Use "{{use}}"',
   screenComponent:
-    'A copy of the component "{{name}}" differs from the design system. Use insert_component or update_component',
+    'A copy of the component "{{name}}" differs from what the component makes of its props. Use set_component_props or update_component',
+  screenComponentProp:
+    'A copy of the component "{{name}}" was given "{{prop}}", which the component no longer takes. Use set_component_props',
   rootToken:
     '{{file}} gives {{names}} new values in :root. A project has its own token values: remove them from the CSS and set them with set_project_tokens',
   externalResource:

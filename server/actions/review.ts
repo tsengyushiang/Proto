@@ -35,7 +35,7 @@ export const reviewActions = {
     agent,
   ),
   add_comment: define(
-    'Add a change request: on a screen or an element of it, on a step (step), or on a variant of a component (component, variant, key)',
+    'Add a change request: on a screen or an element of it, on a step (step), or on a component (component, key)',
     {
       screen: optional,
       elementId: optional,
@@ -46,7 +46,6 @@ export const reviewActions = {
       step: optional,
       view: optional.describe('The declared state the screen was shown in'),
       component: optional,
-      variant: optional,
       comment: text,
       state: optional.describe('default, or held states separated by spaces'),
       frozen: frozen.describe('How to bring the screen into that state again'),

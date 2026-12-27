@@ -4,7 +4,7 @@ import type { Comment, Interaction, Problem } from '../../shared/types.ts'
 import { errorMessage } from '../../shared/errors.ts'
 import { listFiles, readJson } from '../lib/files.ts'
 import { allElements, attr, bodyElements, isInteractive, itemOf, textOf, type Element } from '../lib/html.ts'
-import { componentNames, parsePage, readPart, templateOf, componentDir, componentFile } from './components.ts'
+import { componentNames, parsePage, readPart, componentDir, componentFile } from './components.ts'
 import { avoidedOn, checkScreen, systemRules, repeatedBlocks, componentClasses } from './compliance.ts'
 import { readMap, stepProblems } from './map.ts'
 import { screenNames, screenPath } from './screens.ts'
@@ -26,8 +26,6 @@ function scopeOf(el: Element): string {
   for (let node: Element['parentNode'] = el; node && 'attrs' in node; node = node.parentNode) {
     if (attr(node, 'data-map-component') !== undefined)
       return attr(node, 'data-map-id') ?? attr(node, 'data-map-component')!
-    // Each variant of a demo page is on its own.
-    if (attr(node, 'data-variant') !== undefined) return attr(node, 'data-variant')!
   }
   return ''
 }
@@ -264,8 +262,7 @@ export function componentProblems(system: string, name: string): Problem[] {
 export const templateKeys = (system: string, name: string) => {
   const page = readPart(system, name, 'html')
   if (!page) return new Set<string>()
-  const parsed = parsePage(page, name)
-  return keysIn(parsed.variants.map((v) => templateOf(parsed, v.id)).join('') + readPart(system, name, 'js'))
+  return keysIn(parsePage(page, name).template + readPart(system, name, 'js'))
 }
 
 /** The words to avoid that the pages of a project show, by its copy of the terminology. */

@@ -140,7 +140,6 @@ export interface Comment {
   /** The declared state the screen was shown in. */
   view?: string
   component?: string
-  variant?: string
   /** `default`, or the held states, separated by spaces. */
   state: string
   frozen?: Frozen
@@ -163,19 +162,36 @@ export interface Comment {
   reference?: string
 }
 
+export interface Param {
+  type: 'text' | 'boolean' | 'option' | 'slot'
+  default?: string | boolean
+  options?: string[]
+  description?: string
+}
+export type Params = Record<string, Param>
+/** A parameter as listed, with what the element tells about how to fill it in. */
+export interface ListedParam extends Param {
+  /** The attribute a text goes into, such as src. */
+  attribute?: string
+}
+export type PropValues = Record<string, string | boolean>
+
 export interface ComponentInfo {
   name: string
   version: number
   /** When to use it. */
   description: string
   classes: string[]
-  variants: { id: string; title: string }[]
+  /** What may differ between its copies; empty for one that declares nothing. */
+  params: Record<string, ListedParam>
+  /** What it tells of, by name. */
+  events: Record<string, string>
   /** The states that change how it looks. */
   states: string[]
   /** In a project: whether it made the component itself or was given it. */
   from?: 'project' | 'system'
   /** Copies in the open project. */
-  copies: { screen: string; id: string; text: string; variant?: string }[]
+  copies: { screen: string; id: string; text: string; props?: PropValues }[]
 }
 
 /** One way a screen or the map is wrong. */

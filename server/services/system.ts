@@ -9,7 +9,6 @@ import {
   digestOf,
   INDEX_FILE,
   OWN_DIR,
-  readPart,
   stampVersions,
 } from './components.ts'
 import { refreshReadme } from './readme.ts'
@@ -76,8 +75,6 @@ const componentOf = (file: string) => {
  * while a screen uses it, so that no page breaks.
  */
 export function applySystem(system: string, project: string): string[] {
-  // What the screens were made from, before it is overwritten.
-  const previous = new Map(componentNames(project).map((name) => [name, readPart(project, name, 'html')]))
   if (hasCopy(project)) {
     const still = new Set(componentNames(system))
     const own = new Set(ownComponents(project))
@@ -100,7 +97,7 @@ export function applySystem(system: string, project: string): string[] {
   }
   writeCss(project)
   normalizeSystem(project)
-  syncScreens(project, project, previous)
+  syncScreens(project, project)
   writeIndex(project)
   return componentNames(system).filter((name) => own.has(name))
 }

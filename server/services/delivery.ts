@@ -7,8 +7,10 @@ import { zhHant } from '../../src/i18n/locales/zh-Hant.ts'
 import { listFiles } from '../lib/files.ts'
 import { attr, bodyElements, descendants, itemOf, textOf, type Element } from '../lib/html.ts'
 import type { Interaction } from '../../shared/types.ts'
+import { listComponents } from './components.ts'
 import { describeElements, readMap } from './map.ts'
 import { languageOf, screenNames, screenPath } from './screens.ts'
+import { ownComponents } from './system.ts'
 
 /**
  * The download handed to developers: the project's files, with the steps written out to be read and
@@ -20,7 +22,7 @@ const README_MARK = '<!-- design-map: download -->'
 
 /** A file the download made up: an import of a downloaded folder leaves it out. */
 export const madeForDownload = (file: string, content: string) =>
-  file === 'README.md' ? content.startsWith(README_MARK) : content.includes(GENERATOR)
+  file.endsWith('.md') ? content.startsWith(README_MARK) : content.includes(GENERATOR)
 
 const TEXT = {
   en: {
@@ -49,7 +51,18 @@ const TEXT = {
       'Colours, type and spacing are CSS variables in styles/tokens.css, made from styles/tokens.yaml and, for values of this project alone, styles/project-tokens.yaml. styles/base.css holds the global styles.',
     componentsTitle: 'Components',
     componentsText:
-      'Each component is a folder with a demo page (<name>.html, which shows its variants), CSS and JavaScript. Screens hold copies of the markup and link the same CSS and JavaScript.',
+      'Each component is a folder with a demo page (<name>.html), CSS and JavaScript. Screens hold copies of the markup and link the same CSS and JavaScript; data-map-props on a copy holds the values it was given.',
+    list: 'what each component takes and where it is used',
+    listTitle: 'Component list',
+    from: 'From',
+    system: 'design system',
+    project: 'this project',
+    param: 'Parameter',
+    type: 'Type',
+    fallback: 'Default',
+    event: 'Event',
+    usedOn: 'Used on',
+    slot: 'Slot',
     steps: 'Steps',
     stepsText:
       'STEPS lists what can be done on each screen, with the letters the design tool shows. map.json holds the same as data. An element is found by its data-map-key attribute (and data-map-item for one of several alike). The project JavaScript does not depend on data-map-* attributes.',
@@ -80,7 +93,18 @@ const TEXT = {
       '顏色、字型與間距是 styles/tokens.css 裡的 CSS 變數，由 styles/tokens.yaml 與本專案自己的值（styles/project-tokens.yaml）產生。styles/base.css 是全域樣式。',
     componentsTitle: '元件',
     componentsText:
-      '每個元件是一個資料夾，有示範頁（<name>.html，列出各種變體）、CSS 與 JavaScript。畫面上放的是複製的標記，並連到同一份 CSS 與 JavaScript。',
+      '每個元件是一個資料夾，有示範頁（<name>.html）、CSS 與 JavaScript。畫面上放的是複製的標記，並連到同一份 CSS 與 JavaScript；複本上的 data-map-props 是它收到的參數值。',
+    list: '各元件的參數與用在哪些畫面',
+    listTitle: '元件清單',
+    from: '來源',
+    system: '設計規範',
+    project: '本專案',
+    param: '參數',
+    type: '型別',
+    fallback: '預設值',
+    event: '事件',
+    usedOn: '使用畫面',
+    slot: '插槽',
     steps: '操作步驟',
     stepsText:
       'STEPS 列出每個畫面可以做的操作，代號與設計工具上顯示的相同；map.json 是同樣內容的資料檔。元素用 data-map-key 屬性找（多個相同的項目再加 data-map-item）。專案的 JavaScript 不依賴 data-map-* 屬性。',
@@ -109,7 +133,7 @@ function windowOf(element: Element) {
     hidden ||= attr(node, 'hidden') !== undefined
   }
   if (!dialog || !hidden) return ''
-  const title = descendants(dialog).find((e) => attr(e, 'data-map-prop') === 'title' || /^h[1-6]$/.test(e.tagName))
+  const title = descendants(dialog).find((e) => attr(e, 'data-param-text') === 'title' || /^h[1-6]$/.test(e.tagName))
   return (title ? textOf(title) : '') || attr(dialog, 'aria-label') || ''
 }
 
@@ -196,7 +220,49 @@ ${sections.join('\n') || `<p>${text.none}</p>`}
 `
 }
 
-function readme(root: string, lang: string, stepsFile: string, hasMap: boolean) {
+/** For whoever builds the components: what each takes, tells of, and where it is. */
+function componentList(root: string, lang: string) {
+  const text = TEXT[/^zh/i.test(lang) ? 'zh' : 'en']
+  const own = new Set(ownComponents(root))
+  const cell = (value: unknown) =>
+    String(value ?? '')
+      .replaceAll('|', '\\|')
+      .replaceAll('\n', ' ')
+  const table = (head: string[], rows: unknown[][]) =>
+    [head, head.map(() => '---'), ...rows].map((row) => `| ${row.map(cell).join(' | ')} |`).join('\n')
+  const parts = listComponents(root, root).map(({ name, description, params, events, copies }) => {
+    const screens = [...new Set(copies.map((c) => c.screen))]
+    const values = Object.entries(params).filter(([, p]) => p.type !== 'slot')
+    const slots = Object.entries(params).filter(([, p]) => p.type === 'slot')
+    return [
+      `## ${name}`,
+      description,
+      `${text.from}: ${own.has(name) ? text.project : text.system}`,
+      values.length &&
+        table(
+          [text.param, text.type, text.fallback, text.notes],
+          values.map(([param, p]) => [
+            param,
+            p.options ? `${p.type}: ${p.options.join(' / ')}` : p.type,
+            p.default,
+            p.description,
+          ]),
+        ),
+      slots.length &&
+        table(
+          [text.slot, text.notes],
+          slots.map(([slot, p]) => [slot, p.description]),
+        ),
+      Object.keys(events).length && table([text.event, text.notes], Object.entries(events)),
+      screens.length && `${text.usedOn}: ${screens.join(', ')}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n')
+  })
+  return parts.length ? `${README_MARK}\n# ${text.listTitle}\n\n${parts.join('\n\n')}\n` : ''
+}
+
+function readme(root: string, lang: string, stepsFile: string, listFile: string, hasMap: boolean) {
   const text = TEXT[/^zh/i.test(lang) ? 'zh' : 'en']
   const has = (name: string) => fs.existsSync(path.join(root, name))
   const folders = [
@@ -218,7 +284,7 @@ ${text.openText}
 
 ## ${text.folders}
 
-${[...folders, [stepsFile, text.title], ...(hasMap ? [['map.json', text.data]] : [])].map(([name, what]) => `- \`${name}\`: ${what}`).join('\n')}
+${[...folders, ...(listFile ? [[listFile, text.list]] : []), [stepsFile, text.title], ...(hasMap ? [['map.json', text.data]] : [])].map(([name, what]) => `- \`${name}\`: ${what}`).join('\n')}
 
 ## ${text.tokens}
 
@@ -243,6 +309,9 @@ export function zipFolder(dir: string): Uint8Array {
   // A page of the project's own keeps its name.
   const stepsFile = files['steps.html'] ? 'interaction-steps.html' : 'steps.html'
   files[stepsFile] = Buffer.from(stepsPage(dir, lang))
+  const list = componentList(dir, lang)
+  const listFile = !list ? '' : files['components.md'] ? 'component-list.md' : 'components.md'
+  if (listFile) files[listFile] = Buffer.from(list)
   if (files['map.json'] || readMap(dir).interactions.length) files['map.json'] = Buffer.from(exportedMap(dir))
   if (files['index.html']) {
     const link = `<p><a href="${stepsFile}">${TEXT[/^zh/i.test(lang) ? 'zh' : 'en'].title}</a></p>`
@@ -253,6 +322,6 @@ export function zipFolder(dir: string): Uint8Array {
   // A README someone wrote for the project stays; the rules for agents are not for developers.
   const own = files['README.md'] && Buffer.from(files['README.md']).toString('utf8')
   if (!own || own.startsWith('# Rules for agents'))
-    files['README.md'] = Buffer.from(readme(dir, lang, stepsFile, 'map.json' in files))
+    files['README.md'] = Buffer.from(readme(dir, lang, stepsFile, listFile, 'map.json' in files))
   return zipSync(files)
 }

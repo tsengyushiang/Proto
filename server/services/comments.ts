@@ -141,7 +141,6 @@ export function addComment(root: string, input: NewComment): Comment {
 
 export interface NewComponentComment {
   component: string
-  variant?: string
   state?: string
   elementId?: string
   frozen?: Frozen
@@ -153,7 +152,7 @@ export interface NewComponentComment {
   viewport?: string
 }
 
-/** A request about a component, seen as one of its variants in one state. */
+/** A request about a component, seen in one state. */
 export function addComponentComment(system: string, input: NewComponentComment, prefix = 'c'): Comment {
   const sheet = sheetOf(input.component)
   const source = sheet ? '' : readPart(system, input.component, 'html')
@@ -167,7 +166,6 @@ export function addComponentComment(system: string, input: NewComponentComment, 
     screen: '',
     elementId: input.elementId ?? '',
     component: input.component,
-    variant: input.variant || parsed.variants[0]?.id || 'default',
     ...(input.key && { key: input.key }),
     ...(input.selector && { selector: input.selector }),
     elementText: (input.text ?? '').slice(0, 60),
@@ -292,7 +290,7 @@ const REMINDER = `Rules:
 
 /** A place in a request about a component. */
 const placed = (r: CommentRef) =>
-  `\n[${r.label}] is ${r.key ? `data-map-key="${r.key}"` : r.selector ? `selector "${r.selector}"` : 'the whole variant'} in ${r.screen}`
+  `\n[${r.label}] is ${r.key ? `data-map-key="${r.key}"` : r.selector ? `selector "${r.selector}"` : 'the whole component'} in ${r.screen}`
 
 /** The text handed to an agent. The requests in it are marked as sent. */
 /** `pasted`: a person will give the text to an agent, rather than the agent reading it itself. */
@@ -318,7 +316,7 @@ export function getPrompt(root: string | null, system: string, ids?: string[], p
       ? `components/${c.component}/ (of the design system)`
       : `project-components/${c.component}/ (of this project)`
     blocks.push(
-      `${sheet ? sheet.what : `Component: ${where}`}\n\nRequest ${c.id} (viewport ${c.viewport})\nVariant: ${c.variant}, state: ${c.state}${at.length ? `\nElement: ${at.join(' ')}` : ''}${c.elementText ? ` ("${c.elementText}")` : ''}\nChange: ${c.comment}${(c.refs ?? []).map(placed).join('')}`,
+      `${sheet ? sheet.what : `Component: ${where}`}\n\nRequest ${c.id} (viewport ${c.viewport})\nState: ${c.state}${at.length ? `\nElement: ${at.join(' ')}` : ''}${c.elementText ? ` ("${c.elementText}")` : ''}\nChange: ${c.comment}${(c.refs ?? []).map(placed).join('')}`,
     )
   }
 

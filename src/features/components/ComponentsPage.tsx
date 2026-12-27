@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Icon } from '../../components/Icon.tsx'
-import type { Comment } from '../../../shared/types.ts'
+import type { Comment, PropValues } from '../../../shared/types.ts'
 import type { PageProps } from '../../api/types.ts'
 import { Avoided, Behind } from './Behind.tsx'
 import { Commenting } from '../screens/Commenting.tsx'
 import { Stage } from '../screens/Stage.tsx'
 import { useMarking } from '../screens/useMarking.ts'
 import { ComponentTree, type Group } from './ComponentTree.tsx'
+import { Controls } from './Controls.tsx'
 import { componentHref, isSheet, NONE_OWN, parseComponentHref, SHEETS, type Sheet } from './route.ts'
 import { readAddress } from '../shell/address.ts'
 
-const placeOf = (name: string, variant = '') => `components/${name}/${variant}`
+const placeOf = (name: string) => `components/${name}`
 
 /**
- * One variant of one component at a time, annotated the same way as a screen: those of a project,
+ * One component at a time, annotated the same way as a screen: those of a project,
  * or of the design system. A project's copy of a design system component is only looked at here:
  * it is changed, and commented on, in the design system.
  */
@@ -43,11 +44,8 @@ export function ComponentsPage({ state, act, revision, own = false }: PageProps 
   const sheet: Sheet | undefined =
     group === 'project' || found ? undefined : isSheet(asked.name) ? asked.name : SHEETS[0]
   const component = sheet ? undefined : (found ?? components.find((c) => c.from === group))
-  const variant = sheet
-    ? 'default'
-    : (component?.variants.find((v) => v.id === asked.variant)?.id ?? component?.variants[0]?.id ?? '')
   const name = sheet ?? component?.name ?? ''
-  const place = placeOf(name, variant)
+  const place = placeOf(name)
   // A project's copy of the design system is only looked at here.
   const copy = own && group === 'system'
   const marking = useMarking({
@@ -59,23 +57,28 @@ export function ComponentsPage({ state, act, revision, own = false }: PageProps 
 
   const mine = comments.filter((c) => c.component === name)
 
+  // Tried out on the preview only, for the component they were chosen on.
+  const [tried, setTried] = useState<{ of: string; values: PropValues }>({ of: name, values: {} })
+  if (tried.of !== name) setTried({ of: name, values: {} })
+  const values = tried.of === name ? tried.values : {}
+  // Typing does not load the page at every letter.
+  const [shown, setShown] = useState('')
+  const wanted = Object.keys(values).length ? `&props=${encodeURIComponent(JSON.stringify(values))}` : ''
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(wanted), 300)
+    return () => clearTimeout(timer)
+  }, [wanted])
+
   const input = (written: object) => ({
-    variant: variant || 'default',
     ...written,
     screen: undefined,
     component: name || NONE_OWN,
     scope: own ? undefined : 'system',
   })
 
-  // Typed about another variant, a comment goes there.
-  const elsewhere = (on: string) => {
-    const from = component?.variants.find((v) => placeOf(name, v.id) === on)
-    return from && { title: from.id, input: { variant: from.id, state: undefined, frozen: undefined } }
-  }
-
   const show = (c: Comment) => {
-    location.hash = componentHref({ name: c.component!, variant: c.variant }, own)
-    marking.show(c, placeOf(c.component!, c.variant))
+    location.hash = componentHref({ name: c.component! }, own)
+    marking.show(c, placeOf(c.component!))
   }
 
   return (
@@ -85,7 +88,6 @@ export function ComponentsPage({ state, act, revision, own = false }: PageProps 
         group={group}
         own={own}
         name={name}
-        variant={variant}
         comments={
           new Map(
             [...SHEETS, ...components.map((c) => c.name)].map((of) => [
@@ -110,7 +112,7 @@ export function ComponentsPage({ state, act, revision, own = false }: PageProps 
           // A copy of a system component is not commented on here: this says where to.
           tools={
             copy ? (
-              <a className="button" href={componentHref({ name, variant }, false)}>
+              <a className="button" href={componentHref({ name }, false)}>
                 {t('components.inSystem')}
               </a>
             ) : undefined
@@ -121,9 +123,14 @@ export function ComponentsPage({ state, act, revision, own = false }: PageProps 
               : `${name}.html`
           }
           version={own ? undefined : 'system'}
-          query={component ? `?variant=${encodeURIComponent(variant)}` : `?lang=${i18n.language}`}
+          query={component ? `?demo${shown}` : `?lang=${i18n.language}`}
+          below={
+            component && (
+              <Controls component={component} values={values} onChange={(v) => setTried({ of: name, values: v })} />
+            )
+          }
           revision={revision + marking.reload}
-          config={marking.config(mine.filter((c) => c.variant === variant))}
+          config={marking.config(mine)}
           onMessage={marking.onMessage}
           notice={
             <>
@@ -153,7 +160,7 @@ export function ComponentsPage({ state, act, revision, own = false }: PageProps 
         missing={[]}
         screen=""
         onShow={show}
-        elsewhere={elsewhere}
+        elsewhere={() => undefined}
         input={input}
         component
         newComponent={!name}

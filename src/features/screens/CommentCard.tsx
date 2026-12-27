@@ -62,9 +62,6 @@ export function CommentCard({ act, comment, selected, missing, beside, onShow, s
           ))}
         {comment.view && <span className="chip">{comment.view}</span>}
         {comment.step && <span className="chip">{t('guide.onStep')}</span>}
-        {comment.variant && comment.variant !== 'default' && !comment.component?.startsWith('~') && (
-          <span className="chip">{comment.variant}</span>
-        )}
         <span className="actions">
           {/* Beside its element there is nothing to go and see. */}
           {!beside && button('show', t('screens.show'), () => onShow(comment))}

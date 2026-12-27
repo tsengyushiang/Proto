@@ -7,6 +7,8 @@ import type { Mode } from './types.ts'
 import { ViewToggles, type States } from './ViewToggles.tsx'
 
 interface Props {
+  /** Shown under the preview. */
+  below?: ReactNode
   /** The page shown, inside the project, or the design system with version "system". */
   path: string
   version?: 'system'
@@ -112,6 +114,7 @@ export function Stage(props: Props) {
           </div>
         </div>
       )}
+      {props.below}
       {props.children}
     </section>
   )

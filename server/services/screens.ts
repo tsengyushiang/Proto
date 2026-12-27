@@ -39,17 +39,14 @@ export function ensureIds(root: string) {
   }
 }
 
-/**
- * Brings every screen's component copies and links up to date. `previous` holds the demo pages
- * the copies were made from, when the components have just changed.
- */
-export function syncScreens(root: string, system: string, previous = new Map<string, string>()) {
+/** Brings every screen's component copies and links up to date. */
+export function syncScreens(root: string, system: string) {
   ensureIds(root)
   const copies = componentNames(system).length > 0
   const files = linkable(root)
   for (const name of screenNames(root)) {
     const source = fs.readFileSync(screenFile(root, name), 'utf8')
-    const synced = copies && source.includes('data-map-component') ? syncCopies(source, system, previous) : source
+    const synced = copies && source.includes('data-map-component') ? syncCopies(source, system) : source
     const next = ensureReferences(synced, files, `features/${name}`, name)
     if (next !== source) writeAtomic(screenFile(root, name), next)
   }

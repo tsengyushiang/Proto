@@ -101,7 +101,7 @@ const page = (lang: unknown, body: string) => `<!doctype html>
 <style>${STYLE}</style>
 </head>
 <body>
-<section data-variant="default">
+<section data-demo>
 ${body}
 </section>
 </body>

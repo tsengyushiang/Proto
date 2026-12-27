@@ -97,7 +97,7 @@ report_done({ "project": "threads", "turn": "3bead0e7",
 | Start | `get_context` (`kit: true` for a project not known yet) |
 | Change part of a file | `edit_file` |
 | Add or rewrite a file | `update_file` |
-| Reuse UI | `create_component`, `insert_component` |
+| Reuse UI | `create_component` (with `params`, `events`), `insert_component` (`props`), `set_component_props` |
 | Record steps between screens | `add_interaction` |
 | Declare states of a screen | `set_states` |
 | Check | `check_screens` (files only: nothing is rendered) |
@@ -122,6 +122,7 @@ An agent that makes no call hears of nothing.
 ### 5. Design system
 
 - Each project has its own copy (tokens, terminology, base styles, components, fonts).
+- A copy of a component differs only by its parameters and what is in its slots. Parameters are values code would pass (text, boolean, option), never HTML; slots are filled with components (`insert_component` `into`), and repeated data is one component per item. A hand edit of a copy is refused.
 - Changing the shared system changes **no** project.
 - `sync_design_system` brings the latest into a project, only when the user asks.
 

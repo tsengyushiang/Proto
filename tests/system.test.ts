@@ -88,7 +88,7 @@ test('splits the style sheet of earlier releases into base styles and components
   assert.match(read('.system/components/modal/modal.js'), /data-open/)
   assert.ok(!fs.existsSync(at('.system/styles/components.css')))
   const demo = read('.system/components/button/button.html')
-  assert.match(demo, /data-variant="danger"/)
+  assert.match(demo, /"options":\["default","secondary","danger"\]|"options":\["primary","secondary","danger"\]/)
   assert.match(demo, /href="button\.css"/)
   assert.match(read('.system/styles/tokens.css'), /#111111/)
 })

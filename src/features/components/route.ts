@@ -1,22 +1,21 @@
 export interface Shown {
   name: string
-  variant?: string
 }
 
 /**
- * Every variant has its own address: `#components/<name>/<variant>` for one the project made,
+ * Every component has its own address: `#components/<name>` for one the project made,
  * with `system/` in front for one of the design system.
  */
-export function componentHref({ name, variant = 'default' }: Shown, own: boolean) {
-  return `#${own ? '' : 'system/'}components/${[name, variant].map(encodeURIComponent).join('/')}`
+export function componentHref({ name }: Shown, own: boolean) {
+  return `#${own ? '' : 'system/'}components/${encodeURIComponent(name)}`
 }
 
 export function parseComponentHref(hash: string): Shown {
-  const [name = '', variant = ''] = hash
+  const [name = ''] = hash
     .replace(/^#(system\/)?components\/?/, '')
     .split('/')
     .map(decodeURIComponent)
-  return { name, variant }
+  return { name }
 }
 
 /** Listed above the components of the design system, and above a project's copies of them. */

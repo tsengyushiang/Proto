@@ -1,3 +1,5 @@
+import { declarationScript, type Declaration } from './params.ts'
+
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;')
 
 const document = (title: string, head: string, body: string) => `<!doctype html>
@@ -16,34 +18,25 @@ ${body}
 /** A feature page around some body content. The links to styles and scripts are added for it. */
 export const page = (title: string, body: string) => document(title, '', body)
 
-export interface DemoVariant {
-  id: string
-  title: string
+export interface Demo {
+  description: string
+  stateKeys: Record<string, string>
+  declaration: Declaration
+  /** What pages copy. */
   template: string
   /** What the demo needs next to it, such as the button that opens it. */
   extra: string[]
 }
 
 /** The page that shows a component on its own. */
-export function demoPage(
-  name: string,
-  {
-    description,
-    stateKeys,
-    variants,
-  }: { description: string; stateKeys: Record<string, string>; variants: DemoVariant[] },
-) {
-  const meta = [
+export function demoPage(name: string, { description, stateKeys, declaration, template, extra }: Demo) {
+  const head = [
     ...(description ? [`  <meta name="description" content="${escape(description)}">\n`] : []),
     ...Object.entries(stateKeys).map(([state, key]) => `  <meta name="state:${state}" content="${escape(key)}">\n`),
+    `  ${declarationScript(declaration)}\n`,
   ].join('')
-  const sections = variants
-    .map(
-      (v) =>
-        `  <section data-variant="${escape(v.id)}" data-title="${escape(v.title)}">\n    ${[...v.extra, v.template].join('\n    ')}\n  </section>`,
-    )
-    .join('\n')
-  return document(name, meta, sections)
+  const shown = /^<tr\b/i.test(template) ? `<table class="table" data-demo-rows>${template}</table>` : template
+  return document(name, head, `  <section data-demo>\n    ${[...extra, shown].join('\n    ')}\n  </section>`)
 }
 
 /** Screen templates of create_screen. */
@@ -220,20 +213,89 @@ export const modalScript = `(function () {
 })()
 `
 
-export const modalVariants: DemoVariant[] = [
-  {
-    id: 'default',
-    title: 'Default',
+const option = (options: string[], description: string) => ({ type: 'option' as const, options, description })
+const text = (value: string, description: string) => ({ type: 'text' as const, default: value, description })
+const flag = (description: string) => ({ type: 'boolean' as const, default: false, description })
+const slot = (description: string) => ({ type: 'slot' as const, description })
+
+/** The components a new design system starts with, besides what its styles name. */
+export const builtInComponents: Record<string, Omit<Demo, 'stateKeys'> & { stateKeys?: Record<string, string> }> = {
+  button: {
+    description: 'A button.',
+    declaration: {
+      params: {
+        label: text('Button', 'Its words'),
+        kind: { ...option(['primary', 'secondary', 'danger'], 'How much it stands out'), default: 'primary' },
+        disabled: flag('It cannot be pressed'),
+        opens: text('', 'id of the modal it opens'),
+        closes: flag('It closes the modal it is in'),
+      },
+      events: { click: 'It was pressed' },
+    },
+    template:
+      '<button class="button" type="button" data-map-key="button" data-param-text="label" data-param-class="kind:button-*" data-param-attr="disabled:disabled data-open:opens data-close:closes">Button</button>',
+    extra: [],
+  },
+  tab: {
+    description: 'One of a row of tabs.',
+    declaration: {
+      params: { label: text('Tab', 'Its words'), selected: flag('It is the one shown') },
+      events: { select: 'It was chosen' },
+    },
+    template:
+      '<button class="button tab" type="button" aria-selected="false" data-map-key="tab" data-param-text="label" data-param-attr="aria-selected:selected">Tab</button>',
+    extra: [],
+  },
+  field: {
+    description: 'A labelled text field.',
+    declaration: {
+      params: {
+        label: text('Name', 'What is asked for'),
+        type: { ...option(['text', 'email', 'password', 'number', 'search'], 'What is typed'), default: 'text' },
+        value: text('', 'What it holds'),
+        placeholder: text('', 'What it shows while empty'),
+        disabled: flag('It cannot be typed in'),
+      },
+      events: { input: 'Its words changed' },
+    },
+    template:
+      '<label class="field"><span data-param-text="label">Name</span> <input class="input" type="text" data-map-key="input" data-param-attr="type:type value:value placeholder:placeholder disabled:disabled"></label>',
+    extra: [],
+  },
+  card: {
+    description: 'A panel that groups what belongs together.',
+    declaration: { params: { content: slot('What it holds') }, events: {} },
+    template: '<section class="card" data-param-slot="content"><p>Content</p></section>',
+    extra: [],
+  },
+  table: {
+    description: 'Rows of records.',
+    declaration: { params: { rows: slot('The rows, the first of headings') }, events: {} },
+    template:
+      '<table class="table" data-param-slot="rows"><tr><th>Name</th><th>Email</th></tr><tr data-map-item="alex"><td>Alex</td><td>alex@example.com</td></tr></table>',
+    extra: [],
+  },
+  modal: {
+    description: 'A dialog over the page. Every modal uses it.',
+    stateKeys: { open: 'open' },
+    declaration: {
+      params: {
+        title: text('Title', 'Its heading'),
+        body: slot('What it says'),
+        actions: slot('Its buttons; one closes it'),
+      },
+      events: { close: 'It was closed' },
+    },
     extra: ['<button class="button" type="button" data-open="example-modal" data-map-key="open">Open</button>'],
     template: `<div class="modal" data-component="modal" id="example-modal" role="dialog" aria-modal="true" hidden>
       <div class="modal-box">
-        <h2 data-map-prop="title">Title</h2>
-        <div data-map-prop="body"><p>Content</p></div>
-        <div class="modal-actions" data-map-prop="actions"><button class="button button-secondary" type="button" data-close data-map-key="close">Cancel</button></div>
+        <h2 data-param-text="title">Title</h2>
+        <div data-param-slot="body"><p>Content</p></div>
+        <div class="modal-actions" data-param-slot="actions"><button class="button button-secondary" type="button" data-close data-map-key="close">Cancel</button></div>
       </div>
     </div>`,
   },
-]
+}
 
 /** How pages and components are written. Given to agents, and kept in each project's README. */
 export const RULES = `Structure
@@ -244,8 +306,8 @@ export const RULES = `Structure
   project-components/<name>/ with <name>.html (a demo page that opens on its own), <name>.css and
   <name>.js. Put each copy on the page with insert_component; a list built by JavaScript clones it.
 - A repeated block is one component holding all that belongs to each item (a post: header, picture,
-  actions, comments). The fullest item is the default; each one lacking parts is a variant of the
-  same component (<section data-variant>), placed with data-map-variant.
+  actions, comments). Items that differ are one component with parameters, such as a boolean that
+  shows a part.
 - Every modal uses the modal component: content
   for one feature goes inside the copy, its code in the feature folder.
 - styles/ holds the design tokens and base.css only. Tokens, base.css, terminology and the
@@ -256,14 +318,28 @@ export const RULES = `Structure
   files under assets/ and use relative paths.
 - A project can have its own token values (colours, fonts, sizes): set them with
   set_project_tokens, never by giving the variables new values in CSS. A sync keeps them.
-- A demo page declares variants with <section data-variant="name" data-title="Title">. The element
-  with data-component="<name>", or else the first one, is what pages copy. <meta name="description">
-  says when to use it; <meta name="state:open" content="<data-map-key>"> names a state of its own and
-  the element clicked to reach it.
+- A component declares all that may differ between its copies, in params of create_component or
+  update_component: {"label": {"type": "text", "default": "Save", "description": "…"}}. Types: text,
+  boolean, option (with options) and slot. events names what it tells of, for the people who build
+  it: {"like": "The heart was pressed"}.
+- The design is built from these, so declare them as code would take them. Data is always text,
+  boolean or option parameters, never HTML. Repeated data (rows, posts, choices) is a component of
+  one item, placed once for each. A slot only holds other components or layout, such as the body of
+  a dialog; fill it with insert_component into, not with props.
+- The element says what each parameter changes: data-param-text="name" (its text),
+  data-param-slot="name" (a slot), data-param-attr="src:photo aria-pressed:liked"
+  (attributes; a boolean adds or removes one), data-param-class="liked:is-liked kind:card-* tone"
+  (a class while true, a class built from the value, the value itself) and data-param-show="liked" or
+  "kind=ad" (shown only then). Every declared parameter is bound somewhere.
+- The element with data-component="<name>", or else the first one, is what pages copy; elements
+  beside it are for the demo. <meta name="description"> says when to use it;
+  <meta name="state:open" content="<data-map-key>"> names a state of its own and the element clicked
+  to reach it.
 - Component JavaScript finds its elements by classes and data-component, never by data-map-*
   attributes, and works for several copies on one page (use event delegation).
-- Put copies on a page with insert_component. Do not restyle or restructure a copy; fill the parts
-  marked data-map-prop.
+- Put copies on a page with insert_component, giving what differs in props, and change them with
+  set_component_props. Do not edit a copy by hand, except inside its slots: a copy is made again
+  from its component and its props.
 - Interactions are real JavaScript in the project files. No <style> and no style attributes; take
   values from the tokens, and words from terminology.yaml.
 

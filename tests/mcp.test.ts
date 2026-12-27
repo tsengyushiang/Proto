@@ -3,9 +3,10 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { after, test } from 'node:test'
-import { zipSync } from 'fflate'
+import { unzipSync, zipSync } from 'fflate'
 import type { ActivityCall, ActivityFailure, Comment, ComponentInfo, Interaction, SiteMap } from '../shared/types.ts'
 
+const { zipFolder } = await import('../server/services/delivery.ts')
 const data = fs.mkdtempSync(path.join(os.tmpdir(), 'map-mcp-'))
 process.env.DATA_DIR = data
 const actions = await import('../server/actions/index.ts')
@@ -233,7 +234,7 @@ test('keeps the token values of a project through a sync', () => {
 })
 
 test('creates components and lets every copy follow, by key', () => {
-  const dialog = (buttons: string) => `<div class="choice"><h2 data-map-prop="title">Sure?</h2>${buttons}</div>`
+  const dialog = (buttons: string) => `<div class="choice"><h2 data-param-text="title">Sure?</h2>${buttons}</div>`
   const save = '<button type="button" data-map-key="save">Save</button>'
   const cancel = '<button type="button" data-map-key="cancel">Cancel</button>'
   const made = agent<{ warnings: string[] }>('create_component', {
@@ -242,6 +243,7 @@ test('creates components and lets every copy follow, by key', () => {
     css: '.choice { margin: 0; }\n.choice button:hover { color: red; }\n',
     js: '/* none */\n',
     description: 'Asks to confirm',
+    params: { title: { type: 'text', default: 'Sure?' } },
     summary: 'A confirm dialog',
   })
   assert.deepEqual(made.warnings, [])
@@ -252,8 +254,12 @@ test('creates components and lets every copy follow, by key', () => {
   assert.match(html, /<div[^>]*data-map-component-version="1"/)
   assert.match(html, /project-components\/choice\/choice\.js/)
   const saveId = idOf(html, 'save')!
-  // Words the page chose for a prop stay.
-  agent('update_file', { file: 'features/users/users.html', content: html.replace('>Sure?<', '>Delete user?<') })
+  // What the copy was given stays.
+  const copyId =
+    /data-map-id="([^"]+)"[^>]*data-map-component="choice"|data-map-component="choice"[^>]*data-map-id="([^"]+)"/.exec(
+      html,
+    )!
+  agent('set_component_props', { screen: 'users', element: copyId[1] ?? copyId[2], props: { title: 'Delete user?' } })
   comment({ screen: 'users', elementId: saveId, comment: 'Bigger' })
 
   const swapped = agent<{ warnings: string[] }>('update_component', {
@@ -282,7 +288,8 @@ test('creates components and lets every copy follow, by key', () => {
   assert.equal(info.description, 'Asks to confirm')
   assert.equal(info.copies.length, 2)
   // What the app tags a copy on its screen by.
-  assert.ok(info.copies.every((c) => c.id && c.screen && 'variant' in c))
+  assert.ok(info.copies.every((c) => c.id && c.screen))
+  assert.deepEqual(Object.keys(info.params), ['title'])
   assert.match(agent<{ js: string }>('get_component', { name: 'choice' }).js, /none/)
   assert.match(read('project-components/choice/choice.js'), /none/)
 })
@@ -649,14 +656,14 @@ test('keeps what a short answer was answering', () => {
   assert.ok(context.prompts.some((p) => p.replyingTo === '要把按鈕改大嗎？'))
 })
 
-test('fills the words of an inserted copy and says what it added', () => {
-  const added = agent<{ elements: { elementId: string; key: string }[] }>('insert_component', {
-    name: 'modal',
-    screen: 'about',
-    words: { title: '刪除 <這筆>' },
-  })
+test('names what an inserted copy has to fill and point at', () => {
+  const added = agent<{ elements: { elementId: string; key: string }[]; slots: Record<string, string> }>(
+    'insert_component',
+    { name: 'modal', screen: 'about', props: { title: '刪除 <這筆>' } },
+  )
   assert.match(read('features/about/about.html'), /刪除 &lt;這筆>/)
   assert.ok(added.elements.some((e) => e.key === 'close' && e.elementId.startsWith('el-')))
+  assert.deepEqual(Object.keys(added.slots), ['body', 'actions'])
 })
 
 test('changes the project an agent names, whatever the app shows', () => {
@@ -861,31 +868,18 @@ test('gives each page a revision of its own', () => {
   assert.notEqual(revisions()[users], now[users])
 })
 
-test('inserts HTML in words as markup and refuses to lose what a button does', () => {
+test('takes no HTML for a slot, which is filled with components', () => {
   agent('create_project', { path: 'words' })
-  const add = (words: Record<string, string>) =>
-    agent<{ id: string; elements: { key: string }[] }>('insert_component', {
-      project: 'words',
-      name: 'modal',
-      screen: 'home',
-      words,
-    })
+  const at = <T = unknown>(action: string, args: object = {}) => agent<T>(action, { project: 'words', ...args })
   const page = () => fs.readFileSync(path.join(data, 'words/features/home/home.html'), 'utf8')
   const before = page()
-  assert.throws(() => add({ actions: 'OK' }), { code: 'wordsDrop' })
-  assert.throws(() => add({ actions: '<button type="button">Go</button>' }), { code: 'wordsDrop' })
-  assert.throws(() => add({ body: '<p style="x">a</p>' }), { code: 'screenStyleAttribute' })
-  assert.equal(page(), before)
-  const made = add({
-    title: 'Use <name>',
-    actions: '<button type="button" data-close>Cancel</button><button type="button">Delete</button>',
+  assert.throws(() => at('insert_component', { name: 'modal', screen: 'home', props: { body: '<p>a</p>' } }), {
+    code: 'invalidInput',
   })
-  assert.match(page(), /Use &lt;name>/)
-  assert.match(page(), /<button[^>]*data-close[^>]*data-map-id=/)
-  assert.deepEqual(
-    made.elements.map((e) => e.key),
-    [made.id, 'close', 'delete'],
-  )
+  assert.equal(page(), before)
+  const made = at<{ slots: Record<string, string> }>('insert_component', { name: 'modal', screen: 'home' })
+  at('insert_component', { name: 'button', screen: 'home', into: made.slots.actions, props: { closes: true } })
+  assert.match(page(), /<button[^>]*data-close[^>]*data-map-component="button"/)
 })
 
 test('shows the last failure, but not one for a turn the server forgot', () => {
@@ -1071,16 +1065,20 @@ test('lists the steps in a line each, and in full when asked', () => {
 test('puts a copy where it is asked for', () => {
   agent('create_project', { path: 'placed' })
   const at = <T = unknown>(action: string, args: object = {}) => agent<T>(action, { project: 'placed', ...args })
-  at('create_component', { name: 'chip', html: '<p class="chip"><img data-map-prop="photo" src="a.png" alt=""></p>' })
+  at('create_component', {
+    name: 'chip',
+    html: '<p class="chip"><img data-param-attr="src:photo" src="a.png" alt=""></p>',
+    params: { photo: { type: 'text', default: 'a.png' } },
+  })
   const home = 'features/home/home.html'
   at('update_file', {
     file: home,
     content: page('<main><section data-map-key="list"><h1>L</h1></section><div class="end">E</div></main>'),
   })
   const put = (args: object) => at('insert_component', { name: 'chip', screen: 'home', ...args })
-  const item = (name: string) => ({ attributes: { 'data-map-item': name } })
+  const item = (name: string) => ({ item: name })
   const html = () => fs.readFileSync(path.join(data, 'placed', home), 'utf8')
-  put({ into: 'list', words: { photo: 'b.png' }, ...item('b') })
+  put({ into: 'list', props: { photo: 'b.png' }, ...item('b') })
   put({ into: 'main > section', position: 'start', ...item('a') })
   put({ into: '.end', position: 'before', ...item('c') })
   put({ into: '.end', position: 'after', ...item('d') })
@@ -1090,7 +1088,7 @@ test('puts a copy where it is asked for', () => {
   assert.throws(() => put({ into: 'nowhere' }), { code: 'elementNotOnScreen' })
   assert.throws(() => put({ into: 'p' }), { code: 'invalidInput' })
   assert.throws(() => put({ position: 'after' }), { code: 'invalidInput' })
-  assert.throws(() => put({ attributes: { style: 'x' } }), { code: 'invalidInput' })
+  assert.throws(() => put({ props: { style: 'x' } }), { code: 'invalidInput' })
   at('update_file', { file: home, content: page('<main><section id="s" hidden><h2>Requests</h2></section></main>') })
   show('placed')
   show('shop')
@@ -1106,11 +1104,11 @@ test('tells a client of an earlier list of tools once, and takes JSON written as
     project: 'texts',
     name: 'button',
     screen: 'home',
-    attributes: '{"data-map-item":"z"}',
-    words: '{"text":"Go"}',
+    item: 'z',
+    props: '{"label":"Go","disabled":true}',
   })
   assert.ok(made.elements.length)
-  assert.throws(() => agent('insert_component', { project: 'texts', name: 'button', screen: 'home', words: '{' }), {
+  assert.throws(() => agent('insert_component', { project: 'texts', name: 'button', screen: 'home', props: '{' }), {
     code: 'invalidInput',
   })
 })
@@ -1247,4 +1245,135 @@ test('serves a preview file of another project without syncing it', () => {
   fs.writeFileSync(file, bare)
   servePreview('~p/served/features/home/home.html')
   assert.equal(fs.readFileSync(file, 'utf8'), bare)
+})
+
+test('makes each copy from its component and the values it was given', () => {
+  agent('create_project', { path: 'params' })
+  const at = <T = unknown>(action: string, args: object = {}) => agent<T>(action, { project: 'params', ...args })
+  const home = () => fs.readFileSync(path.join(data, 'params/features/home/home.html'), 'utf8')
+  const html = (extra = '') =>
+    `<article class="post"><h2 data-param-text="author">A</h2><img data-param-show="media" data-param-attr="src:photo" src="a.png" alt=""><button type="button" data-map-key="like" data-param-class="liked:is-liked" data-param-attr="aria-pressed:liked">Like</button>${extra}<div data-param-slot="body"></div></article>`
+  const params = {
+    author: { type: 'text', default: 'A' },
+    photo: { type: 'text', default: 'a.png' },
+    media: { type: 'boolean', default: true },
+    liked: { type: 'boolean' },
+    body: { type: 'slot' },
+  }
+  const create = (given: object) => at('create_component', { name: 'post', css: '.post { margin: 0; }', ...given })
+  // What is declared has to be bound, and what is bound declared.
+  assert.throws(() => create({ html: html(), params: { ...params, idle: { type: 'text' } } }), {
+    code: 'invalidInput',
+  })
+  assert.throws(() => create({ html: html(), params: { author: params.author } }), { code: 'invalidInput' })
+  create({ html: html(), params, events: { like: 'The heart was pressed' } })
+
+  at('insert_component', { name: 'post', screen: 'home', props: { author: 'Mia', liked: true } })
+  assert.match(home(), />Mia<\/h2>/)
+  assert.match(home(), /class="is-liked"/)
+  assert.match(home(), /aria-pressed="true"/)
+  at('insert_component', { name: 'button', screen: 'home', into: '[data-param-slot="body"]', props: { label: 'Hi' } })
+  assert.match(home(), />Hi<\/button>/)
+  assert.throws(() => at('insert_component', { name: 'post', screen: 'home', props: { colour: 'red' } }), {
+    code: 'invalidInput',
+  })
+  const id = /<article[^>]*data-map-id="([^"]+)"/.exec(home())![1]
+  const like = /<button[^>]*data-map-id="([^"]+)"/.exec(home())![1]
+
+  at('set_component_props', { screen: 'home', element: id, props: { media: false, liked: null } })
+  assert.match(home(), /<img[^>]*hidden/)
+  assert.match(home(), /aria-pressed="false"/)
+  assert.match(home(), />Mia<\/h2>/)
+
+  at('update_component', { name: 'post', html: html('<span>New</span>') })
+  assert.match(home(), /<span[^>]*>New<\/span>/)
+  assert.match(home(), />Mia<\/h2>/)
+  assert.match(home(), />Hi<\/button>/)
+  assert.ok(home().includes(`data-map-id="${id}"`) && home().includes(`data-map-id="${like}"`))
+
+  // A copy edited by hand is refused.
+  assert.throws(
+    () => at('update_file', { file: 'features/home/home.html', content: home().replace('>Mia<', '>Bo<') }),
+    {
+      code: 'screenComponent',
+    },
+  )
+  // A value the component no longer takes is told of, and dropped by the next change.
+  const left = { photo: params.photo, media: params.media, liked: params.liked, body: params.body }
+  const updated = at<{ warnings: string[] }>('update_component', {
+    name: 'post',
+    html: html().replace(' data-param-text="author"', ''),
+    params: left,
+  })
+  assert.ok(updated.warnings.every((w) => !/differs/.test(w)))
+  const problems = at<Record<string, { code: string }[]>>('check_screens')
+  // The example picture is not there, which is told of too.
+  assert.deepEqual(
+    problems.home.map((p) => p.code).filter((code) => code !== 'missingFile'),
+    ['screenComponentProp'],
+  )
+  at('set_component_props', { screen: 'home', element: id, props: {} })
+  assert.ok(!home().includes('Mia'))
+
+  const delivered = unzipSync(zipFolder(path.join(data, 'params')))
+  const list = Buffer.from(delivered['components.md']).toString()
+  assert.match(list, /## post/)
+  assert.match(list, /\| liked \| boolean \|/)
+  assert.match(list, /The heart was pressed/)
+  assert.match(list, /home/)
+})
+
+test('leaves a copy written before its component had parameters', () => {
+  agent('create_project', { path: 'older' })
+  const at = <T = unknown>(action: string, args: object = {}) => agent<T>(action, { project: 'older', ...args })
+  at('create_component', { name: 'tile', html: '<p class="tile">Name</p>', css: '.tile { margin: 0; }' })
+  at('insert_component', { name: 'tile', screen: 'home' })
+  const file = path.join(data, 'older/features/home/home.html')
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('>Name<', '>Mia<'))
+  at('update_component', {
+    name: 'tile',
+    html: '<p class="tile" data-param-text="name">Name</p>',
+    params: { name: { type: 'text', default: 'Name' } },
+  })
+  const home = fs.readFileSync(file, 'utf8')
+  assert.match(home, />Mia</)
+  const element = /<p class="tile"[^>]*data-map-id="([^"]+)"/.exec(home)![1]
+  assert.throws(() => at('set_component_props', { screen: 'home', element, props: { name: 'Bo' } }), {
+    code: 'invalidInput',
+  })
+})
+
+test('shows a demo with the values tried on it, and writes nothing', () => {
+  const file = '~p/params/project-components/post/post.html'
+  const before = servePreview(file).body.toString()
+  const tried = servePreview(
+    file,
+    undefined,
+    JSON.stringify({ photo: '<x>.png', liked: true, nope: 1 }),
+  ).body.toString()
+  assert.match(tried, /class="is-liked"/)
+  assert.match(tried, /src="<x>\.png"|src="&lt;x>\.png"|src="<x&gt;\.png"/)
+  assert.equal(servePreview(file).body.toString(), before)
+  assert.equal(servePreview(file, undefined, '{').body.toString(), before)
+})
+
+test('tries values on a demo of the design system too', () => {
+  const asked = '~system/components/button/button.html'
+  assert.match(servePreview(asked, undefined, '{"label":"Follow"}').body.toString(), />Follow</)
+})
+
+test('makes a table row a component of its own', () => {
+  agent('create_project', { path: 'rows' })
+  const at = <T = unknown>(action: string, args: object = {}) => agent<T>(action, { project: 'rows', ...args })
+  at('create_screen', { name: 'list', template: 'list' })
+  at('create_component', {
+    name: 'user-row',
+    html: '<tr><td data-param-text="name">Name</td></tr>',
+    params: { name: { type: 'text', default: 'Name' } },
+  })
+  at('insert_component', { name: 'user-row', screen: 'list', into: 'table', item: 'mia', props: { name: 'Mia' } })
+  const list = fs.readFileSync(path.join(data, 'rows/features/list/list.html'), 'utf8')
+  assert.match(list, /<tr[^>]*data-map-component="user-row"[^>]*>\s*<td[^>]*>Mia<\/td>/)
+  const demo = fs.readFileSync(path.join(data, 'rows/project-components/user-row/user-row.html'), 'utf8')
+  assert.match(demo, /data-demo-rows/)
 })

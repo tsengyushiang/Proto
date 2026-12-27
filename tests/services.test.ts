@@ -185,7 +185,8 @@ test('makes a whole page of a demo written as its sections alone', () => {
     true,
   )
   const sections = '<section data-variant="default"><article class="post"><i data-icon="more"></i></article></section>'
-  writeComponent(root, 'post', { html: sections, css: '.post { margin: 0; }' }, true)
+  writeComponent(root, 'post', { css: '.post { margin: 0; }', html: '<article></article>' }, true)
+  fs.writeFileSync(path.join(root, 'project-components/post/post.html'), sections)
   const demo = () => fs.readFileSync(path.join(root, 'project-components/post/post.html'), 'utf8')
   const version = () => readIndex(root).post.version
   stampVersions(root)
@@ -194,7 +195,7 @@ test('makes a whole page of a demo written as its sections alone', () => {
   assert.match(demo(), /^<!doctype html>/)
   for (const file of ['../../styles/tokens.css', 'href="post.css"', '../../project-components/icons/icons.js'])
     assert.ok(demo().includes(file))
-  assert.equal(parsePage(demo(), 'post').variants.length, 1)
+  assert.equal(parsePage(demo(), 'post').template.startsWith('<article'), true)
   // Its copies are as they were.
   assert.equal(version(), before)
   const whole = demo()

@@ -1512,3 +1512,115 @@ button.more[aria-expanded='true']::after {
   border: 0;
   cursor: pointer;
 }
+
+/* Under the preview, as a story's controls are. */
+.controls {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-2);
+  width: 100%;
+  max-height: 42%;
+  overflow: auto;
+}
+.controls section {
+  flex: none;
+  border: 1px solid var(--ui-slate-200);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-white);
+}
+.controls-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: var(--ui-1) var(--ui-3);
+  border-bottom: 1px solid var(--ui-slate-200);
+}
+.controls h3 {
+  margin: 0;
+}
+.controls ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.controls li {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  gap: var(--ui-3);
+  align-items: center;
+  padding: var(--ui-2) var(--ui-3);
+}
+.controls li + li {
+  border-top: 1px solid var(--ui-slate-100);
+}
+.controls p {
+  margin: 0;
+  color: var(--ui-slate-500);
+  font-size: var(--ui-text-xs);
+}
+.controls code {
+  font-weight: 600;
+}
+.controls .kind {
+  margin-left: var(--ui-2);
+  padding: 0 var(--ui-1);
+  border-radius: var(--ui-radius);
+  background: var(--ui-slate-100);
+  color: var(--ui-slate-500);
+  font-size: var(--ui-text-xs);
+}
+.controls li > input:not([type='checkbox']),
+.controls li > select {
+  width: 100%;
+}
+.controls .choices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--ui-radius);
+  background: var(--ui-slate-100);
+}
+.controls .choices button {
+  min-height: 28px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.controls .choices button[aria-pressed='true'] {
+  border-color: var(--ui-slate-300);
+  background: var(--ui-white);
+  box-shadow: var(--ui-shadow-sm);
+  color: var(--ui-slate-900);
+}
+
+/* A checkbox drawn as a switch. */
+.controls input[role='switch'] {
+  appearance: none;
+  justify-self: start;
+  width: 36px;
+  height: 20px;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ui-slate-300);
+}
+.controls input[role='switch']::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ui-white);
+  transition: var(--ui-transition);
+}
+.controls input[role='switch']:checked {
+  background: var(--ui-accent-600);
+}
+.controls input[role='switch']:checked::before {
+  transform: translateX(16px);
+}

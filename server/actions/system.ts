@@ -19,6 +19,18 @@ const ALL = 'Changes the design system, not the copy a project has: that changes
 const OWN = 'For a value of one project alone use set_project_tokens.'
 const scope = optional.describe('"system" for the design system itself rather than the copy of the project')
 const part = z.enum(['html', 'css', 'js'])
+const params = z
+  .record(
+    z.string(),
+    z.object({
+      type: z.enum(['text', 'boolean', 'option', 'slot']),
+      default: z.union([z.string(), z.boolean()]).optional(),
+      options: z.array(text).optional(),
+      description: z.string().optional(),
+    }),
+  )
+  .optional()
+const events = z.record(z.string(), z.string()).optional()
 /** Where reading looks: the project's copy, unless there is none or the system is asked for. */
 const from = (asked?: string) => (asked === 'system' || !isOpen() ? system() : current())
 
@@ -86,7 +98,7 @@ export const systemActions = {
   ),
 
   list_components: define(
-    'Components of the project with their variants, states, usage notes, version and copies. from tells whether the design system gave it or the project made it',
+    'Components of the project with their parameters, events, states, usage notes, version and copies. from tells whether the design system gave it or the project made it',
     { scope },
     (a) => library.components(a.scope),
     agent,
@@ -98,13 +110,15 @@ export const systemActions = {
     agent,
   ),
   create_component: define(
-    'Create a component of the project: html is one element or a demo page with data-variant sections, plus css and js. Or give screen and elementId to make one from an element. scope "system" adds it to the design system instead (html needed)',
+    'Create a component of the project: html is the element (elements beside it, such as what opens it, are for the demo), plus css and js. params declares what may differ between copies, and the element says what each changes with data-param-… attributes; events names what it tells of. Or give screen and elementId to make one from an element. scope "system" adds it to the design system instead (html needed)',
     {
       name: text,
       html: optional,
       css: optional,
       js: optional,
       description: optional,
+      params,
+      events,
       screen: optional,
       elementId: optional,
       scope,
@@ -113,17 +127,23 @@ export const systemActions = {
     agent,
   ),
   insert_component: define(
-    'Put a copy of a component on a screen, with its CSS and JS. It goes at the end of <main>, or where into says (data-map-key, data-map-id or a CSS selector naming one element): position start or end (default) inside it, before or after beside it. attributes are set on the copy itself, such as data-map-item. words replaces its placeholder content: {"title": "…"} for the parts marked data-map-prop, or {"text": "…"} for a component that is one element. A value may be HTML (for an <img> it is its src); buttons it replaces must be kept in it (such as data-close). Returns the id the copy got (what opens it must use it) and the elements added with their keys. Keys are unique within a copy: copies share them, do not rename them; name an element by elementId',
+    'Put a copy of a component on a screen, with its CSS and JS. It goes at the end of <main>, or where into says (data-map-key, data-map-id or a CSS selector naming one element): position start or end (default) inside it, before or after beside it. props gives values to its parameters (list_components): text, true or false, or one of the options; not to slots, which take components: the answer names their elements in slots, to use as into. key and item set data-map-key and data-map-item of the copy itself. Returns the id the copy got (what opens it must use it) and the elements added with their keys. Keys are unique within a copy: copies share them, do not rename them; name an element by elementId',
     {
       name: text,
       screen: text,
-      variant: optional,
-      words: z.record(z.string(), z.string()).optional(),
+      props: z.record(z.string(), z.union([z.string(), z.boolean()])).optional(),
+      key: optional,
+      item: optional,
       into: optional,
       position: z.enum(['start', 'end', 'before', 'after']).optional(),
-      attributes: z.record(z.string(), z.string()).optional(),
     },
-    ({ name, screen, ...given }) => library.insertComponent(name, screen, given),
+    ({ name, screen, ...copy }) => library.insertComponent(name, screen, copy),
+    agent,
+  ),
+  set_component_props: define(
+    'Change the parameters of one copy on a screen, named by its data-map-id. Only what is given changes; null goes back to the default',
+    { screen: text, element: text, props: z.record(z.string(), z.union([z.string(), z.boolean(), z.null()])) },
+    (a) => library.setComponentProps(a.screen, a.element, a.props),
     agent,
   ),
   update_component: define(
@@ -134,6 +154,8 @@ export const systemActions = {
       css: optional,
       js: optional,
       description: optional,
+      params,
+      events,
       edits: z
         .array(z.object({ part, old: z.string().min(1), new: z.string() }))
         .min(1)

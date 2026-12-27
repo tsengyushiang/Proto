@@ -10,7 +10,7 @@ The header switches between two areas, each with its own plain row of tabs.
 - **Projects** (專案): Overview, Screens, Design (its copy of the tokens and terminology, its copies of the
   components, and those it made itself), Spec, Statistics.
 - **Design system** (設計規範): one page without tabs. It needs no project. Its list starts with the
-  tokens (a specimen sheet) and the terminology, then the components, one variant at a time. All are
+  tokens (a specimen sheet) and the terminology, then the components, one at a time. All are
   looked at and commented on the same way; a comment on tokens or terminology shows as implemented
   once that file changed.
 
@@ -154,7 +154,8 @@ So that a project can be picked up again, by the same person or someone else.
 ## Freezing a state
 
 Hover, focus and opened menus vanish when the pointer leaves to write a comment. F (or F2 while
-typing, or the button) freezes what is on screen: the states of the elements under the pointer and
+typing, or the button; F also works on a `<select>` that has the focus, though not while its list is
+open, as the browser then takes the keys) freezes what is on screen: the states of the elements under the pointer and
 with focus are held, events that would close things are held back, and timers and animations wait.
 The screen says "Frozen"; Escape releases. A comment keeps the clicks that led there and what was
 held, and "Show" does them again.
@@ -217,7 +218,7 @@ checked and downloaded with that copy, so a change to the system touches no proj
 - Agents cannot write the system's files in a project; `styles/base.css` written with
   `update_file` changes the system.
 - Agents cannot write a page that breaks the project's copy: `<style>`, style attributes, words
-  listed under `avoid` (not where it is only part of an approved word), or component copies whose structure or words differ. Screens edited outside
+  listed under `avoid` (not where it is only part of an approved word), or component copies that differ from what the component makes of their parameters. Screens edited outside
   the app are reported on the Screens page and by `check_screens`. That and a sync also report words
   to avoid on specification pages, with the file. A word to avoid written in Chinese or Japanese is
   found anywhere in a text, others as whole words whatever the case; inside a longer approved word it
@@ -343,9 +344,9 @@ and writes, on the cards the picked screen leads to, the letters of its steps. A
 
 ### Marking components
 "Mark components" (標示元件), at the top right of the preview of a screen and of the overview, frames
-every copy of a component there in teal with its name, and the variant unless it is the default: the
+every copy of a component there in teal with its name: the
 same copies the design tab counts, nested ones included. Pointing at one says the name and whether it
-is a project or a design system component. It is apart from "Mark interactions", and both may be on.
+is a project or a design system component, and the parameters the copy was given. It is apart from "Mark interactions", and both may be on.
 
 ### Comments
 Screens, the specification, a project's design tab and the design system (tokens and terminology too)
@@ -359,7 +360,7 @@ comment in the same way. The overview takes none.
   Clicking elements does not move a window that has text. Escape, its ✕ or a click
   elsewhere closes it; the preview's toolbar does not. Clicking what it is about opens it again.
 - A comment half written is kept when the window closes and while other pages are looked at. It is
-  filed on the page it was begun on (screen, specification page, variant of a component): a chip in the
+  filed on the page it was begun on (screen, specification page, component): a chip in the
   window names it, and its ✕ moves the comment to the page shown.
 - The numbers on the page can be clicked, annotating or not: the window then shows those comments,
   with the same status and actions as in the panel (that of a whole page or component is at its top left). A click on a number never reaches the page.
@@ -465,16 +466,29 @@ comment in the same way. The overview takes none.
   Blocks with a class are alike when tag and first class are the same and most of their parts
   (two thirds of the smaller one's direct children) match the fullest one, so some may be lacking;
   without a class their direct children have to match. The component holds all that belongs to one
-  item: the fullest is its default, each one lacking parts a variant.
+  item: items that differ are told apart by its parameters.
 - A component is a folder, `components/<name>/` (of the design system, and a project's copy of it) or
   `project-components/<name>/` (made by the project): a demo page that opens on its own, CSS and JS. The
-  demo page declares variants (`<section data-variant>`), when to use it and states of its own.
+  demo page declares its parameters and events, when to use it and states of its own.
+- A parameter is text, on/off or one of some options, with a default and a note, or a slot, which
+  takes other components and never a value: parameters are what code would pass, so data is never
+  HTML, and repeated data is a component of one item (a table row too). Agents are told so. The
+  component's element says what each changes: its text, slot, attributes, classes
+  or whether a part shows; one declared and not bound, or bound and not declared, is refused. Events
+  are only named and described, for the people who build the component.
+- Parameters are the only way copies differ. A copy notes its values (`data-map-props`) and is made
+  again from component and values when the component changes, keeping element IDs, keys and what
+  is in its slots. `insert_component` takes the values, `set_component_props` changes them; one a
+  component does not declare, or of the wrong type, is refused. A value the component no longer takes
+  is reported until the copy is changed. A copy of a component that declares nothing, as one written
+  before parameters were, is left as it is, and so is a copy written before its component had them,
+  whose words would be lost.
 - Pages hold copies of the markup, marked with the name and `data-map-component-version`, and link
   the component's CSS and JS. `insert_component` gives each copy its own `id`, so copies do not act
   on each other. It goes at the end of `<main>`, or where `into` (a key, an ID or a CSS selector of
-  one element) and `position` (start, end, before, after) say, with the `attributes` given. Built in: button, tab, field, card, table and modal; every modal
+  one element) and `position` (start, end, before, after) say; `key` and `item` name the copy. Built in: button, tab, field, card, table and modal; every modal
   uses the modal component.
-- A demo page written as its `<section data-variant>` blocks alone is made a whole page, when it is
+- A demo page written as its `<section data-demo>` block alone is made a whole page, when it is
   written and at any later sync of its project (opening it, or any write; so also for earlier ones):
   tokens, base styles, its own CSS and JS, and those of the components it uses, told by their
   classes, `data-component`, or a `data-` attribute their code looks for (as icons drawn by
@@ -484,14 +498,19 @@ comment in the same way. The overview takes none.
   that every screen loads (its colours, icons drawn by script), and a component of the project in
   the screens' content column, where a class most screens wrap their content in gives its width. The
   files stay as written. The count of copies is left out while there are none.
-- Design system › Components, and a project's Design tab, show a tree of components and variants (in a project, what it made and what the
-  design system gave it are two tabs), and one variant
+- Design system › Components, and a project's Design tab, show a tree of components (in a project, what it made and what the
+  design system gave it are two tabs), and one component
   in its own frame, on a dotted background that tells the component from the page. One line above it
 gives the name, when to use it and, in a project, how often it is used; its class names are the
-name's tooltip. It is annotated exactly like a screen: the same floating toolbar (Annotate,
+name's tooltip. Below the preview, as in
+  Storybook, a panel has each parameter with its type, note and a control showing the default (an empty text says what goes in, told by the attribute it fills), and
+  below it the slots and events, named only: changing
+  a control shows the component with that value, and nothing is saved. It is annotated exactly like a screen: the same floating toolbar (Annotate,
   Freeze, page comment, Reload), width buttons, shortcut keys and comment window, and the same side panel: what agents
   are doing, the history window, the comments still to do, and the `/loop` command. There are no state buttons: a state is
-  reached by using the component and freezing it. Each variant has its own link.
+  reached by using the component and freezing it. Each component has its own link. The download for
+  developers has `components.md`: of each component, where it is from, its parameters and events, and
+  the screens using it.
 
 ### Agents (MCP)
 
@@ -533,8 +552,8 @@ index, unless the import brings its own.
   screen, and it answers with references now broken. `upload_asset` puts an image (png, jpg, gif,
   webp, svg, ico, avif) under the path given.
 - `add_interaction` with several steps writes all or none.
-- A component name is lower-case letters, digits and `-`, and unused. `insert_component` with `words`
-  is refused if they would drop a button or other control of the copy.
+- A component name is lower-case letters, digits and `-`, and unused. `insert_component` answers
+  with the elements of the copy's slots.
 - Each recorded call keeps how many characters it returned (all blocks of the answer, as the agent
   got it), how long it took and whether a read asked for a part only.
   Statistics shows the total with how many calls it covers, the tools by calls or by characters (with the average) and the ten

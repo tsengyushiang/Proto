@@ -10,7 +10,7 @@ import {
   type Element,
   fragmentRoot,
 } from '../lib/html.ts'
-import { componentNames, copiesIn, differs, parsePage, readPart, templateOf, type Parsed } from './components.ts'
+import { componentNames, copiesIn, copyProblems, parsePage, readPart, type Parsed } from './components.ts'
 import { parseTerms, readTerminology } from './terminology.ts'
 
 interface Rules {
@@ -81,7 +81,14 @@ export function checkScreen(source: string, { terms, components }: Rules): Probl
   for (const el of copiesIn(source)) {
     const name = attr(el, 'data-map-component')!
     const component = components.get(name)
-    if (!component || differs(el, templateOf(component, attr(el, 'data-map-variant')))) wrong.add(name)
+    if (!component) {
+      wrong.add(name)
+      continue
+    }
+    const found = copyProblems(source, el, name, component)
+    for (const prop of found.stale) problems.push({ code: 'screenComponentProp', params: { name, prop } })
+    // A value the component no longer takes is what to tell of first.
+    if (found.differs && !found.stale.length) wrong.add(name)
   }
   for (const name of wrong) problems.push({ code: 'screenComponent', params: { name } })
   return problems
@@ -151,9 +158,7 @@ export function repeatedBlocks(source: string, used = new Set<string>()): { bloc
 /** The outermost classes of the components a project has. */
 export function componentClasses({ components }: Rules): Set<string> {
   return new Set(
-    [...components].flatMap(([name, parsed]) =>
-      parsed.variants.length ? classes(fragmentRoot(templateOf(parsed))) : [name],
-    ),
+    [...components].flatMap(([name, parsed]) => (parsed.template ? classes(fragmentRoot(parsed.template)) : [name])),
   )
 }
 

@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { tryOut } from '../services/components.ts'
 import path from 'node:path'
 import { Router } from 'express'
 import { config } from '../config.ts'
@@ -32,12 +33,12 @@ const POLICY = [
 export const previewRouter = Router()
 
 previewRouter.get('/{*file}', (req, res) => {
-  const { headers, type, body } = servePreview(decodeURIComponent(req.path.slice(1)), req.query.lang)
+  const { headers, type, body } = servePreview(decodeURIComponent(req.path.slice(1)), req.query.lang, req.query.props)
   res.set(headers).type(type).send(body)
 })
 
 /** One file of the preview, by what follows /preview/ in its address. */
-export function servePreview(asked: string, lang?: unknown) {
+export function servePreview(asked: string, lang?: unknown, props?: unknown) {
   // Looking up a name is sending something too.
   const headers: Record<string, string> = { 'x-dns-prefetch-control': 'off' }
   // /preview/~p/<project>/... is a page of that project; without it, of the first there is.
@@ -65,10 +66,22 @@ export function servePreview(asked: string, lang?: unknown) {
   const type = path.extname(file) || 'application/octet-stream'
   const demo = match ? null : /^((?:project-)?components\/([a-z0-9-]+))\/\2\.html$/.exec(relative)
   let body: string | Buffer = content
-  if (file.endsWith('.html'))
-    body = previewHtml(
-      demo ? demoAsOnScreens(content.toString('utf8'), dir, demo[1], demo[2]) : content.toString('utf8'),
-    )
-  else if (file.endsWith('.css')) body = holdStates(content.toString('utf8'))
+  if (file.endsWith('.html')) {
+    // The design system's demos take values too.
+    const component = /^(?:~system\/)?(?:project-)?components\/([a-z0-9-]+)\/\1\.html$/.exec(relative)?.[1]
+    const source = component ? tried(content.toString('utf8'), component, props) : content.toString('utf8')
+    body = previewHtml(demo ? demoAsOnScreens(source, dir, demo[1], demo[2]) : source)
+  } else if (file.endsWith('.css')) body = holdStates(content.toString('utf8'))
   return { headers, type, body }
+}
+
+/** The values asked for in the address, on the demo page. The preview is sandboxed. */
+function tried(page: string, name: string, props: unknown) {
+  if (typeof props !== 'string') return page
+  try {
+    const given = JSON.parse(props) as unknown
+    return given && typeof given === 'object' ? tryOut(page, name, given as Record<string, unknown>) : page
+  } catch {
+    return page
+  }
 }

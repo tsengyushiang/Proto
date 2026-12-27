@@ -23,13 +23,26 @@ import {
   type Element,
 } from '../lib/html.ts'
 import { select } from '../lib/select.ts'
-import type { ComponentInfo } from '../../shared/types.ts'
-import { demoPage, type DemoVariant } from './templates.ts'
+import type { ComponentInfo, Params, PropValues } from '../../shared/types.ts'
+import {
+  attributeEdits,
+  bind,
+  checkDeclaration,
+  checkValues,
+  declarationScript,
+  listed,
+  readDeclaration,
+  scriptOf,
+  sortProps,
+  storedProps,
+  type Declaration,
+} from './params.ts'
+import { demoPage } from './templates.ts'
 
 /**
  * A component is a folder, components/<name>/ or project-components/<name>/, with a demo page that opens on its own, and its
- * CSS and JS. The demo page declares the variants: <section data-variant="...">. In it, the
- * element with data-component="<name>", or else the first one, is what pages copy.
+ * CSS and JS. In the demo page the element with data-component="<name>", or else the first one, is
+ * what pages copy; its parameters are declared as params.ts says.
  */
 export const INDEX_FILE = 'components/components.json'
 /** Components a project made for itself. Those of the design system, and its copy, are in components/. */
@@ -64,13 +77,37 @@ export interface Parsed {
   description: string
   /** A state of the component's own, such as open, to the data-map-key that is clicked to reach it. */
   stateKeys: Record<string, string>
-  variants: DemoVariant[]
+  /** What pages copy. */
+  template: string
+  /** What the demo needs next to it, such as the button that opens it. */
+  extra: string[]
+  declaration?: Declaration
 }
 
-const rootOfSection = (section: Element, name: string) =>
-  descendants(section)
-    .slice(1)
-    .find((el) => attr(el, 'data-component') === name) ?? childElements(section)[0]
+/** The elements a demo shows: those of its demo section, or of the body. */
+function shown(page: string): Element[] {
+  const body = allElements(page).find((el) => el.tagName === 'body')
+  const top = body ? childElements(body).filter((el) => !['script', 'style'].includes(el.tagName)) : []
+  const held =
+    top[0]?.tagName === 'section' && attr(top[0], 'data-component') === undefined && demoSection(top[0])
+      ? childElements(top[0])
+      : top
+  // The table a demo holds rows in is not one of the things it shows.
+  return held.flatMap((el) =>
+    attr(el, 'data-demo-rows') === undefined ? [el] : childElements(el).flatMap((part) => childElements(part)),
+  )
+}
+
+const demoSection = (el: Element) => attr(el, 'data-demo') !== undefined || attr(el, 'data-variant') !== undefined
+
+const rootAmong = (elements: Element[], name: string) =>
+  elements.flatMap(descendants).find((el) => attr(el, 'data-component') === name) ?? elements[0]
+
+const clean = (html: string) => html.replace(/\s+data-map-(?:id|rev|component|component-version|props)="[^"]*"/g, '')
+
+/** A row on its own needs a table around it to be kept. */
+const holdRows = (html: string) =>
+  /^\s*<tr\b/i.test(html) ? `<table class="table" data-demo-rows>${html}</table>` : html
 
 export function parsePage(source: string, name: string): Parsed {
   const meta = allElements(source).filter((el) => el.tagName === 'meta')
@@ -81,34 +118,22 @@ export function parsePage(source: string, name: string): Parsed {
     }),
   )
   const described = meta.find((el) => attr(el, 'name') === 'description')
-  const variants = bodyElements(source)
-    .filter((el) => el.tagName === 'section' && attr(el, 'data-variant') !== undefined)
-    .flatMap((section) => {
-      const id = attr(section, 'data-variant')!
-      const root = rootOfSection(section, name)
-      if (!root) return []
-      const clean = (html: string) =>
-        html.replace(/\s+data-map-(?:id|rev|component|component-version|variant)="[^"]*"/g, '')
-      const extra = childElements(section)
-        .filter((el) => el !== root)
-        .map((el) => clean(outer(source, el)))
-      const title = attr(section, 'data-title') || id
-      return [{ id, title, template: clean(outer(source, root)), extra }]
-    })
-  return { description: (described && attr(described, 'content')) || '', stateKeys, variants }
+  const elements = shown(source)
+  const root = rootAmong(elements, name)
+  return {
+    description: (described && attr(described, 'content')) || '',
+    stateKeys,
+    template: root ? clean(outer(source, root)) : '',
+    extra: elements.filter((el) => el !== root).map((el) => clean(outer(source, el))),
+    declaration: readDeclaration(source),
+  }
 }
 
 export function readComponent(root: string, name: string): Parsed {
   const source = readPart(root, name, 'html')
-  if (!source) throw new AppError('componentNotFound', {}, 404)
-  return parsePage(source, name)
-}
-
-/** The markup of one variant. An unknown variant is the first one. */
-export function templateOf(parsed: Parsed, variant?: string): string {
-  const found = parsed.variants.find((v) => v.id === variant) ?? parsed.variants[0]
-  if (!found) throw new AppError('componentNotFound', {}, 404)
-  return found.template
+  const parsed = source ? parsePage(source, name) : undefined
+  if (!parsed?.template) throw new AppError('componentNotFound', {}, 404)
+  return parsed
 }
 
 /** Classes a component's CSS defines: the first class of each selector. */
@@ -134,7 +159,7 @@ export function statesOf(css: string, parsed: Parsed): string[] {
 const elementsOf = (copy: Element): Element[] => [
   copy,
   ...childElements(copy).flatMap((child) =>
-    // Content of props and copies of other components are not this component's.
+    // Copies of other components are not this component's.
     attr(child, 'data-map-component') !== undefined ? [] : elementsOf(child),
   ),
 ]
@@ -154,52 +179,52 @@ function pair(template: Element[], copyRoot: Element | undefined, children: Elem
   })
 }
 
+/** Attributes that name another element by its id. A copy has names of its own. */
+const POINTERS = ['id', 'for', 'data-open', 'data-tab', 'aria-controls', 'aria-labelledby', 'aria-describedby']
+
 interface Meta {
   name: string
   version: number
-  variant?: string
 }
 
 /**
- * The markup of one copy: the template, with what the copy may keep. IDs, the content of props,
- * and attributes and classes the page added (as `base`, the earlier template, tells apart).
+ * The markup of one copy: the template with the values given. From the copy it replaces come only
+ * what tells its elements apart and what the page put in its slots.
  */
-export function render(template: string, meta: Meta, copy?: { source: string; el: Element }, base?: string): string {
+export function render(
+  { template, declaration }: Pick<Parsed, 'template' | 'declaration'>,
+  meta: Meta,
+  values: PropValues = {},
+  copy?: { source: string; el: Element },
+): string {
+  const bound = bind(template, declaration?.params ?? {}, values)
   const edits: Edit[] = []
-  const top = fragmentRoot(template)
-  const baseTop = base ? fragmentRoot(base) : undefined
+  const top = fragmentRoot(bound)
 
-  const walk = (t: Element, c: Element | undefined, b: Element | undefined, root: boolean) => {
+  const walk = (t: Element, c: Element | undefined, root: boolean) => {
     // The parser adds elements the source leaves out, such as <tbody>: there is nothing to mark.
-    const set = (name: string, value: string) => {
-      if (t.sourceCodeLocation) edits.push(setAttribute(template, t, name, value))
-    }
-    for (const { name, value } of c?.attrs ?? []) {
-      if (/^data-map-(component|component-version|variant)$/.test(name)) continue
-      const wanted = attr(t, name)
-      const before = b && attr(b, name)
-      if (name === 'class') {
-        const kept = classes(c!).filter((x) => !(b && classes(b).includes(x)) && !classes(t).includes(x))
-        if (kept.length) set(name, [...classes(t), ...kept].join(' '))
-      } else if (name === 'data-map-key') {
-        if (wanted === undefined) set(name, value)
-      } else if (name.startsWith('data-map-') && name !== 'data-map-prop') {
-        set(name, value)
-      } else if (wanted !== value) {
-        const added = wanted === undefined && before === undefined
-        const changedHere = before !== undefined && before !== value
-        if (added || changedHere) set(name, value)
+    if (t.sourceCodeLocation) {
+      const changes = new Map<string, string | null>()
+      const bindsAttr = attr(t, 'data-param-attr') ?? ''
+      for (const { name, value } of c?.attrs ?? []) {
+        if (/^data-map-(component|component-version|props)$/.test(name)) continue
+        const wanted = attr(t, name)
+        const pointer = POINTERS.includes(name) || (name === 'href' && value.startsWith('#'))
+        if (name.startsWith('data-map-')) {
+          if (wanted === undefined || name !== 'data-map-key') changes.set(name, value)
+        } else if (pointer && wanted !== undefined && !bindsAttr.includes(`${name}:`)) changes.set(name, value)
       }
+      if (!c || !attr(c, 'data-map-id')) changes.set('data-map-id', newId())
+      if (root) {
+        changes.set('data-map-component', meta.name)
+        changes.set('data-map-component-version', String(meta.version))
+        if (Object.keys(values).length) changes.set('data-map-props', JSON.stringify(values))
+      }
+      edits.push(...attributeEdits(bound, t, changes))
     }
-    if (!c || !attr(c, 'data-map-id')) set('data-map-id', newId())
-    if (root) {
-      set('data-map-component', meta.name)
-      set('data-map-component-version', String(meta.version))
-      if (meta.variant && meta.variant !== 'default') set('data-map-variant', meta.variant)
-    }
-    const prop = attr(t, 'data-map-prop')
-    if (prop !== undefined) {
-      const filled = copy && elementsOf(copy.el).find((el) => attr(el, 'data-map-prop') === prop)
+    const slot = attr(t, 'data-param-slot')
+    if (slot) {
+      const filled = copy && elementsOf(copy.el).find((el) => attr(el, 'data-param-slot') === slot)
       if (filled) {
         const { startTag, endTag } = t.sourceCodeLocation!
         if (endTag)
@@ -209,40 +234,73 @@ export function render(template: string, meta: Meta, copy?: { source: string; el
     }
     const children = childElements(t)
     const olds = pair(children, copy?.el, c ? childElements(c) : [])
-    const bases = pair(children, baseTop, b ? childElements(b) : [])
-    children.forEach((child, i) => walk(child, olds[i], bases[i], false))
+    children.forEach((child, i) => walk(child, olds[i], false))
   }
 
-  walk(top, copy?.el, baseTop, true)
-  const result = applyEdits(template, edits)
+  walk(top, copy?.el, true)
+  const result = applyEdits(bound, edits)
   return outer(result, fragmentRoot(result))
 }
 
-/** Whether a copy no longer has the structure and words of its component. */
-export function differs(copy: Element, template: string): boolean {
+/** What tells elements apart, and may be any value in a copy. */
+const FREE = /^(data-map-.*|class|hidden)$/
+
+/**
+ * Whether a copy is no longer what its component makes of its values. What pages put in its slots
+ * is theirs.
+ */
+export function differs(copy: Element, expected: string): boolean {
+  const attributes = (el: Element) =>
+    el.attrs
+      .filter((a) => !FREE.test(a.name) && !POINTERS.includes(a.name) && !(a.name === 'href' && a.value[0] === '#'))
+      .map((a) => `${a.name}=${a.value}`)
+      .toSorted()
+      .join('\n')
   const match = (t: Element, c: Element): boolean => {
-    if (t.tagName !== c.tagName || classes(t).some((x) => !classes(c).includes(x))) return false
-    if (attr(t, 'data-map-prop') !== undefined) return true
+    if (t.tagName !== c.tagName || attributes(t) !== attributes(c)) return false
+    if (classes(t).toSorted().join(' ') !== classes(c).toSorted().join(' ')) return false
+    if ((attr(t, 'hidden') === undefined) !== (attr(c, 'hidden') === undefined)) return false
+    if (attr(t, 'data-param-slot') !== undefined) return true
     const a = childElements(t)
     const b = childElements(c)
     return textOf(t, false) === textOf(c, false) && a.length === b.length && a.every((child, i) => match(child, b[i]))
   }
-  return !match(fragmentRoot(template), copy)
+  return !match(fragmentRoot(expected), copy)
+}
+
+/**
+ * Whether a copy was written before its component had parameters. What it says is nowhere but in
+ * it, so it is never made again. One just marked has no version yet and is not such a copy.
+ */
+function predates(el: Element, params: Params): boolean {
+  if (attr(el, 'data-map-component-version') === undefined) return false
+  const within = descendants(el)
+  if (within.some((e) => attr(e, 'data-map-prop') !== undefined) || attr(el, 'data-map-variant') !== undefined)
+    return true
+  return Object.keys(params).length > 0 && !within.some((e) => e.attrs.some((a) => a.name.startsWith('data-param-')))
+}
+
+/** What is wrong with a copy, if anything. A component that declares nothing has no say. */
+export function copyProblems(source: string, el: Element, name: string, parsed: Parsed) {
+  if (!parsed.declaration || predates(el, parsed.declaration.params)) return { stale: [], differs: false }
+  const { values, stale } = sortProps(parsed.declaration.params, storedProps(el))
+  const expected = render(parsed, { name, version: 1 }, values, { source, el })
+  return { stale, differs: differs(el, expected) }
 }
 
 export const copiesIn = (source: string) => bodyElements(source).filter((el) => attr(el, 'data-map-component'))
 
 /**
- * Brings the copies on a page up to the components. A copy is written again when its component
- * changed, or when it is not marked with the current version.
+ * Brings the copies on a page up to the components: a copy not marked with the current version is
+ * made again from the values it was given.
  */
-export function syncCopies(source: string, system: string, previous: Map<string, string>): string {
+export function syncCopies(source: string, system: string): string {
   const index = readIndex(system)
   const names = new Set(componentNames(system))
   const done = new Set<string>()
   let page = source
   for (;;) {
-    // Inner copies first: the outer one takes over their new markup with its props.
+    // Inner copies first: the outer one takes over their new markup with its content.
     const copy = copiesIn(page)
       .reverse()
       .find((el) => {
@@ -253,13 +311,17 @@ export function syncCopies(source: string, system: string, previous: Map<string,
     const name = attr(copy, 'data-map-component')!
     done.add(attr(copy, 'data-map-id') ?? '')
     const version = index[name]?.version ?? 1
-    const now = readPart(system, name, 'html')
-    const before = previous.get(name)
-    if ((!before || before === now) && attr(copy, 'data-map-component-version') === String(version)) continue
-    const variant = attr(copy, 'data-map-variant')
-    const template = templateOf(parsePage(now, name), variant)
-    const base = before ? templateOf(parsePage(before, name), variant) : template
-    const next = render(template, { name, version, variant }, { source: page, el: copy }, base)
+    if (attr(copy, 'data-map-component-version') === String(version)) continue
+    const parsed = parsePage(readPart(system, name, 'html'), name)
+    if (!parsed.declaration || !parsed.template || predates(copy, parsed.declaration.params)) continue
+    // What the component no longer takes stays noted, for check_screens to tell.
+    const stored = storedProps(copy)
+    const { values } = sortProps(parsed.declaration.params, stored)
+    let next = render(parsed, { name, version }, values, { source: page, el: copy })
+    if (Object.keys(stored).length) {
+      const root = fragmentRoot(next)
+      next = applyEdits(next, attributeEdits(next, root, new Map([['data-map-props', JSON.stringify(stored)]])))
+    }
     const { startOffset, endOffset } = copy.sourceCodeLocation!
     page = applyEdits(page, [{ start: startOffset, end: endOffset, text: next }])
   }
@@ -320,24 +382,46 @@ export interface Parts {
   css?: string
   js?: string
   description?: string
+  params?: Params
+  events?: Record<string, string>
 }
 
-/** A full demo page is taken as it is. A single element replaces the default variant. */
+/** A full demo page is taken as it is. Elements alone replace what the demo shows. */
 function nextPage(name: string, parts: Parts, current: Parsed | null): string | null {
-  const { html, description } = parts
-  if (html !== undefined && /data-variant\s*=/.test(html)) return html
-  if (html === undefined && description === undefined) return null
-  const template = html === undefined ? undefined : outer(html, fragmentRoot(html))
-  let variants = current?.variants ?? []
-  if (template !== undefined) {
-    variants = variants.length
-      ? variants.map((v, i) => (i ? v : { ...v, template }))
-      : [{ id: 'default', title: 'Default', template, extra: [] }]
+  const { html, description, params, events } = parts
+  if (html === undefined && description === undefined && !params && !events && !current) return null
+  const declared: Declaration = {
+    params: params ?? current?.declaration?.params ?? {},
+    events: events ?? current?.declaration?.events ?? {},
+  }
+  if (html !== undefined && /<html\b|data-params|<section[^>]*data-demo/i.test(html)) {
+    const script = scriptOf(html)
+    if (script && !params && !events) return html
+    const at = script?.sourceCodeLocation
+    const without = at ? html.slice(0, at.startOffset) + html.slice(at.endOffset) : html
+    const added = declarationScript(declared)
+    return /<\/head>/i.test(without)
+      ? without.replace(/<\/head>/i, () => `  ${added}\n</head>`)
+      : `${added}\n${without}`
+  }
+  if (html === undefined && description === undefined && !params && !events) return null
+  let template = current?.template ?? ''
+  let extra = current?.extra ?? []
+  if (html !== undefined) {
+    const page = `<body>${holdRows(html)}</body>`
+    const elements = shown(page)
+    const root = rootAmong(elements, name)
+    if (!root) throw new AppError('componentOneRoot')
+    template = outer(page, root)
+    const others = elements.filter((el) => el !== root).map((el) => outer(page, el))
+    if (others.length) extra = others
   }
   return demoPage(name, {
     description: description ?? current?.description ?? '',
     stateKeys: current?.stateKeys ?? {},
-    variants,
+    declaration: declared,
+    template,
+    extra,
   })
 }
 
@@ -351,7 +435,9 @@ export function writeComponent(system: string, name: string, parts: Parts, own =
   const dir = existing ? componentDir(system, name) : `${own ? OWN_DIR : 'components'}/${checkName(name)}`
   const file = (extension: string) => `${dir}/${name}.${extension}`
   if (page !== null) {
-    if (!parsePage(page, name).variants.length) throw new AppError('componentOneRoot')
+    const parsed = parsePage(page, name)
+    if (!parsed.template) throw new AppError('componentOneRoot')
+    if (parsed.declaration) checkDeclaration(parsed.declaration, parsed.template)
     writeAtomic(resolveInside(system, file('html')), page)
   } else if (!existing) {
     throw new AppError('componentNotFound', {}, 404)
@@ -367,15 +453,11 @@ export function takeElement(page: string, elementId: string, name: string) {
   const element = bodyElements(page).find((e) => attr(e, 'data-map-id') === elementId)
   if (!element) throw new AppError('elementNotOnScreen', {}, 404)
   if (element.tagName === 'body') throw new AppError('wholePage')
-  const clean = outer(page, element).replace(/\s+data-map-(?:id|rev|component|component-version|variant)="[^"]*"/g, '')
   return {
-    template: addKeys(clean),
+    template: addKeys(clean(outer(page, element))),
     page: applyEdits(page, [setAttribute(page, element, 'data-map-component', name)]),
   }
 }
-
-/** Attributes that name another element by its id. */
-const POINTERS = ['id', 'for', 'data-open', 'data-tab', 'aria-controls', 'aria-labelledby', 'aria-describedby']
 
 /**
  * Gives the ids of a copy names the page does not use, so that copies never act on each other. A
@@ -410,47 +492,6 @@ function ownIds(copy: string, page: string): string {
 }
 
 /** A word with a closing tag, or an element that has none, is HTML; "<name>" alone is not. */
-export const isMarkup = (word: string) => /<\/[a-z][\w-]*\s*>|<(br|hr|img|input)\b[^<>]*>/i.test(word)
-
-/** What makes a button do something. */
-const ACTIONS = ['data-close', 'data-open', 'data-tab', 'data-action']
-
-/** Refuses words that would take away what a person can act on. */
-function keepControls(copy: string, part: Element, name: string, next: string) {
-  const controls = (elements: Element[]) => elements.filter(isInteractive)
-  const before = controls(descendants(part).slice(1))
-  if (!before.length) return
-  const after = controls(allElements(next))
-  const lost = before.filter(
-    (old) =>
-      !after.length ||
-      ACTIONS.some((a) => attr(old, a) !== undefined && !after.some((el) => attr(el, a) !== undefined)),
-  )
-  if (lost.length) throw new AppError('wordsDrop', { name, lost: lost.map((el) => outer(copy, el)).join(' ') })
-}
-
-/**
- * Replaces placeholder content: of the parts marked data-map-prop, or of a copy that is one
- * element. HTML goes in as markup, anything else as text.
- */
-function withWords(copy: string, words: Record<string, string>): string {
-  const root = fragmentRoot(copy)
-  const edits = [root, ...descendants(root)].flatMap((el) => {
-    const prop = attr(el, 'data-map-prop')
-    const text = prop ? words[prop] : el === root && !childElements(el).length ? words.text : undefined
-    // An image has no content: what is given for it is its source.
-    if (el.tagName === 'img') {
-      return text === undefined || !el.sourceCodeLocation ? [] : [setAttribute(copy, el, 'src', text)]
-    }
-    const { startTag, endTag } = el.sourceCodeLocation ?? {}
-    if (text === undefined || !startTag || !endTag) return []
-    keepControls(copy, el, prop || 'text', text)
-    const safe = isMarkup(text) ? text : text.replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    return [{ start: startTag.endOffset, end: endTag.startOffset, text: safe }]
-  })
-  return applyEdits(copy, edits)
-}
-
 /** Names the copy itself, unlike any other element of the page, so that steps can point at it. */
 function ownKey(copy: string, page: string, name: string): string {
   const top = fragmentRoot(copy)
@@ -499,38 +540,72 @@ function placeIn(page: string, { into, position = 'end' }: Place): number {
   return at
 }
 
-/** Attributes the caller may not put on a copy: MAP and the component keep them. */
-const KEPT_ATTRIBUTES = /^(id|class|style|on.*|data-map-(id|rev|component|component-version|variant|prop))$/
-
-function withAttributes(copy: string, attributes: Record<string, string>): string {
-  return Object.entries(attributes).reduce((source, [name, value]) => {
-    if (!/^[a-z][a-z0-9-]*$/.test(name) || KEPT_ATTRIBUTES.test(name)) {
-      throw new AppError('invalidInput', { detail: `the attribute ${name} cannot be set` })
-    }
-    // One at a time, as each moves what comes after it.
-    return applyEdits(source, [setAttribute(source, fragmentRoot(source), name, value)])
-  }, copy)
+export interface Copy extends Place {
+  props?: Record<string, unknown>
+  /** data-map-key of the copy itself, for steps to point at. */
+  key?: string
+  /** data-map-item of a repeated item. */
+  item?: string
 }
 
 /**
  * Adds a copy at the end of a page's main element, or of its body, or where place says. Returns
  * the page and the copy's id attribute, which what opens it has to name.
  */
-export function insertCopy(
-  page: string,
-  system: string,
-  name: string,
-  variant?: string,
-  words: Record<string, string> = {},
-  place: Place = {},
-  attributes: Record<string, string> = {},
-) {
-  const template = templateOf(readComponent(system, name), variant)
+export function insertCopy(page: string, system: string, name: string, { props = {}, key, item, ...place }: Copy) {
+  const parsed = readComponent(system, name)
+  const params = parsed.declaration?.params ?? {}
+  const values = checkValues(name, params, props)
   const at = placeIn(page, place)
   const version = readIndex(system)[name]?.version ?? 1
-  const filled = withWords(render(template, { name, version, variant }), words)
-  const copy = ownKey(withAttributes(addKeys(ownIds(filled, page)), attributes), page, name)
+  const filled = render(parsed, { name, version }, values)
+  let copy = addKeys(ownIds(filled, page))
+  const given = new Map<string, string>()
+  if (key !== undefined) given.set('data-map-key', key)
+  if (item !== undefined) given.set('data-map-item', item)
+  copy = applyEdits(copy, attributeEdits(copy, fragmentRoot(copy), given))
+  copy = ownKey(copy, page, name)
   return { page: applyEdits(page, [{ start: at, end: at, text: `${copy}\n` }]), id: attr(fragmentRoot(copy), 'id') }
+}
+
+/**
+ * A demo page with its component given these values, to try them out. Nothing is written, and what
+ * cannot be applied leaves the page as it is.
+ */
+export function tryOut(page: string, name: string, given: Record<string, unknown>): string {
+  const { declaration } = parsePage(page, name)
+  const root = rootAmong(shown(page), name)
+  if (!declaration || !root) return page
+  try {
+    const template = outer(page, root)
+    const next = bind(template, declaration.params, sortProps(declaration.params, given).values)
+    const { startOffset, endOffset } = root.sourceCodeLocation!
+    return applyEdits(page, [{ start: startOffset, end: endOffset, text: next }])
+  } catch {
+    return page
+  }
+}
+
+/** Changes what one copy was given; null goes back to the default. Its slots keep what is in them. */
+export function setProps(page: string, system: string, elementId: string, props: Record<string, unknown>) {
+  const el = copiesIn(page).find((e) => attr(e, 'data-map-id') === elementId)
+  if (!el) throw new AppError('elementNotOnScreen', {}, 404)
+  const name = attr(el, 'data-map-component')!
+  const parsed = readComponent(system, name)
+  if (!parsed.declaration) throw new AppError('invalidInput', { detail: `${name} declares no parameters` })
+  const { params } = parsed.declaration
+  if (predates(el, params)) {
+    const detail = `this copy of ${name} is older than its parameters: delete it and use insert_component`
+    throw new AppError('invalidInput', { detail })
+  }
+  const reset = Object.keys(props).filter((key) => props[key] === null)
+  const given = checkValues(name, params, Object.fromEntries(Object.entries(props).filter(([, v]) => v !== null)))
+  const values = { ...sortProps(params, storedProps(el)).values, ...given }
+  for (const key of reset) delete values[key]
+  const version = readIndex(system)[name]?.version ?? 1
+  const next = render(parsed, { name, version }, values, { source: page, el })
+  const { startOffset, endOffset } = el.sourceCodeLocation!
+  return { name, page: applyEdits(page, [{ start: startOffset, end: endOffset, text: next }]) }
 }
 
 /**
@@ -538,7 +613,7 @@ export function insertCopy(
  * a class of its outermost element.
  */
 function copyTest(name: string, parsed: Parsed, css: string) {
-  const root = parsed.variants.length ? fragmentRoot(templateOf(parsed)) : null
+  const root = parsed.template ? fragmentRoot(parsed.template) : null
   const own = new Set(ownedClasses(css))
   const outer = root ? classes(root).filter((c) => own.has(c)) : []
   return (el: Element) => {
@@ -566,14 +641,15 @@ export function listComponents(system: string, project: string | null): Componen
       version: index[name]?.version ?? 1,
       description: parsed.description,
       classes: ownedClasses(css),
-      variants: parsed.variants.map(({ id, title }) => ({ id, title })),
+      params: listed(parsed),
+      events: parsed.declaration?.events ?? {},
       states: statesOf(css, parsed),
       copies: pages.flatMap(({ screen, elements }) =>
         elements.filter(isCopy).map((el) => ({
           screen,
           id: attr(el, 'data-map-id') ?? '',
           text: textOf(el).slice(0, 60),
-          variant: attr(el, 'data-map-variant'),
+          ...(attr(el, 'data-map-props') !== undefined && { props: storedProps(el) as PropValues }),
         })),
       ),
     }
